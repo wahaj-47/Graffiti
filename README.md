@@ -1,5 +1,7 @@
 # Graffiti
 
+Check it out: https://graffiti-tezy.onrender.com/
+
 A collaborative drawing app built using React, Pixi JS, Yjs, Express and Node JS.
 
 ## Getting Started

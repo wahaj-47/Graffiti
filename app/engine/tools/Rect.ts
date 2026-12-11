@@ -17,13 +17,16 @@ export function paint(g: Graphics, instructions: Instruction[], config: RectConf
 export class Rect extends ShapeTool<RectConfig> {
   id: RectConfig["id"] = "rect-tool";
 
-  shape(start: Point, end: Point): Instruction {
+  shape(start: Point, end: Point, shift: boolean): Instruction {
+    const w = Math.abs(end.x - start.x);
+    const h = Math.abs(end.y - start.y);
+    const size = shift ? Math.max(w, h) : 0;
     return {
       a: "rect",
       x: Math.min(start.x, end.x),
       y: Math.min(start.y, end.y),
-      w: Math.abs(end.x - start.x),
-      h: Math.abs(end.y - start.y),
+      w: shift ? size : w,
+      h: shift ? size : h,
     };
   }
 }

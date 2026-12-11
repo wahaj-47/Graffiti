@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { DownloadIcon } from "lucide-react";
+import { DownloadIcon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { RenderTexture, Sprite } from "pixi.js";
-import { useMeta, useYArray, useYDoc, useYMap } from "~/context/YContext";
+import { useMeta, useYArray, useYDoc, useYMap, useUndoManger } from "~/context/YContext";
 import { useLayers } from "~/context/LayerContext";
 import { useCanvasBridge } from "~/context/CanvasBridgeContext";
 import { usePresence } from "~/context/PresenceContext";
@@ -12,6 +12,9 @@ export function TopBar() {
   const meta = useMeta();
   const layers = useYMap("layers", "none");
   const layerOrder = useYArray<string>("layerOrder", "none");
+  // deep-observe strokes so undo/redo stack changes re-render the indicator buttons
+  useYMap("strokes", "deep");
+  const undoManager = useUndoManger();
   const { textures } = useLayers();
   const bridge = useCanvasBridge();
   const doc = useYDoc();
@@ -75,6 +78,24 @@ export function TopBar() {
         </button>
       )}
 
+      <button
+        className="text-zinc-400 hover:text-white disabled:text-zinc-600 disabled:hover:text-zinc-600"
+        onClick={() => undoManager.undo()}
+        disabled={!undoManager.canUndo()}
+        title="Undo (Ctrl+Z)"
+        aria-label="Undo"
+      >
+        <Undo2Icon size={16} />
+      </button>
+      <button
+        className="text-zinc-400 hover:text-white disabled:text-zinc-600 disabled:hover:text-zinc-600"
+        onClick={() => undoManager.redo()}
+        disabled={!undoManager.canRedo()}
+        title="Redo (Ctrl+Shift+Z)"
+        aria-label="Redo"
+      >
+        <Redo2Icon size={16} />
+      </button>
       <button className="flex items-center gap-1 text-zinc-400 hover:text-white" onClick={exportPng} title="Export PNG">
         <DownloadIcon size={16} /> Export
       </button>

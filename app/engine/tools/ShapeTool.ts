@@ -15,7 +15,8 @@ export interface ShapeConfig extends ToolConfig {
  * pointer moves, committed on release.
  */
 export abstract class ShapeTool<T extends ShapeConfig> extends Tool<T> {
-  abstract shape(start: Point, end: Point): Instruction;
+  /** `shift` = true when the Shift key is held (constrain to square / 45° angles). */
+  abstract shape(start: Point, end: Point, shift: boolean): Instruction;
 
   private start: Point | null = null;
 
@@ -53,12 +54,12 @@ export abstract class ShapeTool<T extends ShapeConfig> extends Tool<T> {
     super.onPointerDown(e);
     this.start = this.getLocalPosition(e);
     this.beginTransaction();
-    this.transact([this.shape(this.start, this.start)]);
+    this.transact([this.shape(this.start, this.start, e.shiftKey)]);
   }
 
   onPointerMove(e: FederatedPointerEvent): void {
     if (!Tool.isPointerDown || !Tool.isPointerOver || !this.start) return;
-    this.replaceTransaction(this.shape(this.start, this.getLocalPosition(e)));
+    this.replaceTransaction(this.shape(this.start, this.getLocalPosition(e), e.shiftKey));
   }
 
   onPointerUp(e: FederatedPointerEvent): void {
@@ -84,7 +85,7 @@ export abstract class ShapeTool<T extends ShapeConfig> extends Tool<T> {
   onPointerTap(e: FederatedPointerEvent): void {
     super.onPointerTap(e);
     const p = this.getLocalPosition(e);
-    this.transact([this.shape(p, p)]);
+    this.transact([this.shape(p, p, e.shiftKey)]);
     this.endTransaction();
   }
 }

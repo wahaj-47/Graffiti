@@ -165,12 +165,14 @@ arrays, and splitting persistence per layer. Don't build this now; don't block o
 - [x] Decide D1 (schema v2) and write the migration (`app/engine/schema.ts` `ensureSchema`).
 - [x] Decide D2: raster painting via per-layer RenderTextures on Pixi 8.13 (D2 is done below).
 
-**Phase 1 — Drawing feel**
-- [ ] Brush engine v1: pressure support, stabilizer, pressure→radius curve; per-point payload.
-- [ ] More tools: line (shift-constrain), rectangle, ellipse, eyedropper; fills deferred.
-- [ ] Canvas: fixed-size artboard option (Magma default) alongside infinite mode.
-- [ ] Undo UX: redo stack indicator; disable tool shortcuts while typing in inputs (check
-      `event.target` tagName in `useKeyPress`).
+**Phase 1 — Drawing feel** — DONE (artboard-mode split deferred)
+- [x] Brush engine v1: pressure support, stabilizer, pressure→radius curve; per-point payload
+      (`{a:"p",x,y,p}` + `widthFor` ribbon in `app/engine/brush/geometry.ts`).
+- [x] More tools: line (shift-constrain), rectangle (shift=square), ellipse, eyedropper; fills deferred.
+- [x] Undo UX: undo/redo indicator in TopBar (`canUndo()`/`canRedo()`); shortcuts ignored while
+      typing in inputs (`useKeys` typing guard).
+- [ ] Canvas: fixed-size artboard option alongside infinite mode (meta width/height exist; single
+      mode today).
 
 **Phase 2 — Collaboration**
 - [ ] Presence: awareness-based cursors + usernames + colors; "N online" indicator.

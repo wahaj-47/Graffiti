@@ -2,8 +2,11 @@ import type { Listener } from "~/types";
 
 export type GPropertySpecifiers<T, K extends keyof T> = {
   propertyKey: K;
-  type: "number" | "color";
+  type: "number" | "color" | "range";
   label: string;
+  min?: number;
+  max?: number;
+  step?: number;
   get: () => T[K];
   set: (value: T[K]) => void;
 };

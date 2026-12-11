@@ -1,0 +1,44 @@
+# Smoke Test Plan
+
+Manual regression pass. No test scripts exist (`npm run typecheck` is the only automated gate).
+Run this before and after any Yjs/protocol, rendering, or persistence change.
+
+## Setup
+
+1. `.env` with a live `DATABASE_URL`; `npm run dev` → http://localhost:5173.
+2. Create a piece from the home page; note the `/piece/:id` URL.
+3. Open the same `/piece/:id` in **two browser tabs** (two clients, two identities).
+
+## Round-trip checklist
+
+- [ ] **Draw** (tab A, `b`): stroke appears in tab A and streams live into tab B.
+- [ ] **Live stroke**: mid-stroke, tab B sees the in-progress geometry (`done: false` path).
+- [ ] **Eraser** (`e`): erases on the active layer only; remote tab shows the erasure; layer
+      pixels outside the erased path are untouched.
+- [ ] **Undo** (ctrl+z, tab A): only tab A's stroke disappears; tab B catches up; redo restores.
+- [ ] **Undo is local**: ctrl+z in tab B does NOT undo tab A's stroke (trackedOrigins = own clientID).
+- [ ] **Layers**: add layer, draw on it, toggle visibility/opacity, reorder, delete —
+      deletes remove that layer's strokes from both tabs.
+- [ ] **Shapes**: line/rect/ellipse previews update in place, commit on release, appear remotely.
+- [ ] **Eyedropper**: samples the composited pixel color from a layer texture.
+- [ ] **Presence**: cursors track in tab B with name/color; "N online" count in TopBar.
+- [ ] **Chat**: message appears in both tabs; survives reload.
+- [ ] **References**: add image, drag, resize, opacity — mirrored in tab B; persists.
+- [ ] **Pan/zoom**: Space-drag pans, wheel zooms; drawing coordinates stay correct after zoom
+      (world-space pointer mapping).
+- [ ] **Reload persistence**: close both tabs, reopen `/piece/:id` — all strokes, layers, chat,
+      references, title restore from Mongo (`yDoc` Buffer).
+- [ ] **Legacy migration**: open a piece created before schema v2 (no `meta.schemaVersion`) —
+      `ensureSchema` folds `history`/`instructions` into the base layer, and the doc stays
+      editable; second load does not duplicate strokes.
+- [ ] **Export PNG**: layers composite to a 1920x1080 (meta width/height) PNG download.
+
+## Known fragile areas to watch
+
+- `paintStroke` render calls target Pixi 8.13's single-argument `render({ container, target, clear })`.
+  If Pixi is upgraded, re-verify erasure + opacity compositing.
+- `store` to Mongo is fire-and-forget: reload too quickly after drawing and the last strokes may
+  be missing. Test: draw → close tab immediately → reopen within ~2 s.
+- Eraser blend is per-layer (destination-out against that layer's texture only).
+- `useObserve` reattaches observers per render of the hook owner; if redraw performance degrades,
+  profile there first.

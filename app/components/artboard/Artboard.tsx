@@ -1,48 +1,39 @@
-import {
-  Container,
-  type ContainerOptions,
-  type EventMode,
-  FederatedPointerEvent,
-  Graphics,
-  type IHitArea,
-  RenderTexture,
-} from "pixi.js";
+import { Container, Graphics } from "pixi.js";
 import { extend, useApplication, type PixiReactElementProps } from "@pixi/react";
-import { type ToolConfig } from "~/types";
-import { useYArray } from "~/context/YContext";
-import { Layer } from "~/engine/core/Layer";
 import { useState } from "react";
 import { useKeyPress } from "~/hooks/useKeys";
-import { PaintBrush, Eraser } from "../tool";
+import { useMeta } from "~/context/YContext";
+import { useLayers } from "~/context/LayerContext";
+import { LayerRenderer } from "./LayerRenderer";
 
-extend({ Container, Layer, RenderTexture });
-
-const registry = {
-  "paint-brush": PaintBrush.Renderer,
-  "eraser-tool": Eraser.Renderer,
-};
+extend({ Container, Graphics });
 
 export function ArtboardComponent(props: PixiReactElementProps<typeof Container>) {
-  const [eventMode, setEventMode] = useState<EventMode>("static");
-  const history = useYArray<ToolConfig>("history");
-
-  const { app } = useApplication();
-
+  const [eventMode, setEventMode] = useState<"static" | "none">("static");
   useKeyPress(
     [" "],
-    (e) => setEventMode("none"),
-    (e) => setEventMode("static"),
+    () => setEventMode("none"),
+    () => setEventMode("static"),
   );
+  const meta = useMeta();
+  const { layerOrder } = useLayers();
+  const { app } = useApplication();
+
+  const width = meta.get("width") ?? 1920;
+  const height = meta.get("height") ?? 1080;
+
+  const background = (g: Graphics) => {
+    g.clear();
+    g.rect(0, 0, width, height);
+    g.fill({ color: meta.get("background") ?? "#ffffff", alpha: 1 });
+  };
 
   return (
     <pixiContainer eventMode={eventMode} {...props} hitArea={props.hitArea ?? app.screen}>
-      <pixiLayer>
-        {history.toArray().map((command, index) => {
-          const Command = registry[command.id as keyof typeof registry];
-          if (!Command) return null;
-          return <Command key={index} index={index}></Command>;
-        })}
-      </pixiLayer>
+      <pixiGraphics draw={background} />
+      {layerOrder.map((id) => (
+        <LayerRenderer key={id} layerId={id} />
+      ))}
     </pixiContainer>
   );
 }

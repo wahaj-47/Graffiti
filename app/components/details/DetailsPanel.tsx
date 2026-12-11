@@ -1,7 +1,8 @@
 import { useTool } from "~/context/ToolContext";
 import { getGProps, type GPropertySpecifiers } from "~/engine/decorators/GProperty";
-import { Number } from "../property/Number";
+import { Number as NumberInput } from "../property/Number";
 import { Color } from "../property/Color";
+import { Slider } from "../ui/slider";
 import { Separator } from "../ui/separator";
 import type { Tool } from "~/engine/tools";
 import { useRef, useSyncExternalStore } from "react";
@@ -15,7 +16,24 @@ function Property(props: GPropertySpecifiers<Tool<any>, keyof Tool<any>>) {
 
   switch (type) {
     case "number":
-      return <Number key={label} min={0} value={value} onChange={(e) => set(e.target.value)} />;
+      return <NumberInput key={label} min={0} value={value} onChange={(e) => set(e.target.value)} />;
+
+    case "range":
+      return (
+        <div key={label} className="flex flex-col gap-1">
+          <div className="flex justify-between text-xs text-zinc-400">
+            <span>{label}</span>
+            <span>{Number(value).toFixed(2)}</span>
+          </div>
+          <Slider
+            min={props.min ?? 0}
+            max={props.max ?? 1}
+            step={props.step ?? 0.05}
+            value={[Number(value)]}
+            onValueChange={(values) => set(values[0])}
+          />
+        </div>
+      );
 
     case "color":
       return <Color key={label} value={value} onChange={(value) => set(value)} />;

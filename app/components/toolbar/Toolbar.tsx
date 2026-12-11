@@ -1,15 +1,18 @@
 import { useKeyPress } from "~/hooks/useKeys";
 import type { ToolConfig, ToolDefinition } from "~/types";
-import { PaintBrush, Eraser } from "../tool";
+import { PaintBrush, Eraser, Line, Rect, Ellipse, Eyedropper } from "../tool";
 import { Toggle } from "../ui/toggle";
 import { useTool } from "~/context/ToolContext";
-import { useYDoc } from "~/context/YContext";
 
 export function Toolbar() {
   return (
     <div className="absolute m-2 flex flex-col">
       <ToolButton tool={PaintBrush}></ToolButton>
       <ToolButton tool={Eraser}></ToolButton>
+      <ToolButton tool={Line}></ToolButton>
+      <ToolButton tool={Rect}></ToolButton>
+      <ToolButton tool={Ellipse}></ToolButton>
+      <ToolButton tool={Eyedropper}></ToolButton>
     </div>
   );
 }
@@ -19,11 +22,10 @@ type ToolButtonProps<T extends ToolConfig> = {
 };
 
 function ToolButton<T extends ToolConfig>({ tool }: ToolButtonProps<T>) {
-  const doc = useYDoc();
-  const { tool: activeTool, setTool } = useTool();
+  const { tool: activeTool, selectTool } = useTool();
 
   const onPressed = () => {
-    setTool(new tool.Engine(doc, tool.defaultConfig));
+    selectTool(tool);
   };
 
   useKeyPress([tool.shortcut], onPressed);

@@ -1,97 +1,19 @@
-import { Doc } from "yjs";
-import { Tool } from "./Tool";
-import type { ToolConfig } from "~/types";
-import type { FederatedPointerEvent, PathInstruction } from "pixi.js";
-import { GProperty } from "../decorators/GProperty";
+import type { Graphics } from "pixi.js";
+import { RadiusTool } from "./Brush";
+import type { StrokeToolConfig } from "./StrokeTool";
+import { paintPoints, points } from "~/engine/brush/geometry";
+import type { Instruction } from "~/engine/schema";
 
-export interface EraserConfig extends ToolConfig {
+export interface EraserConfig extends StrokeToolConfig {
   readonly id: "eraser-tool";
-  radius: number;
+  erase: true;
 }
 
-export class Eraser extends Tool<EraserConfig> {
+/** Raster erase: the painter renders this geometry with `blendMode: "erase"` into the layer texture. */
+export function paint(g: Graphics, instructions: Instruction[], config: EraserConfig): void {
+  paintPoints(g, points(instructions), config.radius, "#ffffff");
+}
+
+export class Eraser extends RadiusTool<EraserConfig> {
   id: EraserConfig["id"] = "eraser-tool";
-
-  constructor(doc: Doc, config: Omit<EraserConfig, "id">) {
-    super(doc, config);
-  }
-
-  @GProperty({ type: "number", label: "Radius" })
-  get radius(): EraserConfig["radius"] {
-    return this.config.radius;
-  }
-
-  set radius(value: EraserConfig["radius"]) {
-    this.config.radius = value;
-    this.broadcast();
-  }
-
-  protected beginTransaction(e: FederatedPointerEvent): void {
-    super.beginTransaction(e);
-
-    const { x, y } = this.getLocalPosition(e);
-    const instructions: PathInstruction[] = [
-      {
-        action: "moveTo",
-        data: [x, y],
-      },
-    ];
-
-    this.transact(instructions);
-  }
-
-  onPointerDown(e: FederatedPointerEvent): void {
-    super.onPointerDown(e);
-    this.beginTransaction(e);
-  }
-
-  onPointerMove(e: FederatedPointerEvent): void {
-    if (!Tool.isPointerDown || !Tool.isPointerOver) return;
-
-    const { x, y } = this.getLocalPosition(e);
-    const instructions: PathInstruction[] = [
-      {
-        action: "lineTo",
-        data: [x, y],
-      },
-    ];
-
-    this.transact(instructions);
-  }
-
-  onPointerUp(e: FederatedPointerEvent): void {
-    super.onPointerUp(e);
-    this.endTransaction();
-  }
-
-  onPointerUpOutside(e: FederatedPointerEvent): void {
-    super.onPointerUpOutside(e);
-    this.endTransaction();
-  }
-
-  onPointerLeave(e: FederatedPointerEvent): void {
-    super.onPointerLeave(e);
-    if (Tool.isPointerDown) this.endTransaction();
-  }
-
-  onPointerEnter(e: FederatedPointerEvent): void {
-    super.onPointerEnter(e);
-    if (Tool.isPointerDown) this.beginTransaction(e);
-  }
-
-  onPointerTap(e: FederatedPointerEvent): void {
-    super.onPointerTap(e);
-    super.beginTransaction(e);
-
-    const { x, y } = this.getLocalPosition(e);
-    const instructions: PathInstruction[] = [
-      {
-        action: "circle",
-        data: [x, y, this.radius / 64],
-      },
-    ];
-
-    this.transact(instructions);
-    this.endTransaction();
-  }
 }

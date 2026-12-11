@@ -7,15 +7,31 @@ import { ViewportComponent as Viewport } from "~/components/viewport/Viewport";
 import { ArtboardComponent as Artboard } from "~/components/artboard/Artboard";
 import type { Viewport as PixiViewport } from "~/engine/core/Viewport";
 import { useTool } from "~/context/ToolContext";
+import { usePresence } from "~/context/PresenceContext";
+import { useCanvasBridge } from "~/context/CanvasBridgeContext";
+import { useViewport } from "~/context/ViewportContext";
 
 export function Canvas() {
   const artboardRef = useRef<Container<ContainerChild>>(null);
+  const bridge = useCanvasBridge();
+  const viewportBridge = useViewport();
+  const { setCursor } = usePresence();
+
+  const lastCursor = useRef(0);
 
   const { tool } = useTool();
   const onPointerDown = (event: FederatedPointerEvent) => tool.onPointerDown(event);
   const onPointerUp = (event: FederatedPointerEvent) => tool.onPointerUp(event);
   const onPointerUpOutside = (event: FederatedPointerEvent) => tool.onPointerUpOutside(event);
-  const onPointerMove = (event: FederatedPointerEvent) => tool.onPointerMove(event);
+  const onPointerMove = (event: FederatedPointerEvent) => {
+    tool.onPointerMove(event);
+    const now = Date.now();
+    if (now - lastCursor.current > 50) {
+      lastCursor.current = now;
+      const { x, y } = event.getLocalPosition(event.target, event.global);
+      setCursor(x, y);
+    }
+  };
   const onPointerOver = (event: FederatedPointerEvent) => tool.onPointerOver(event);
   const onPointerOut = (event: FederatedPointerEvent) => tool.onPointerOut(event);
   const onPointerEnter = (event: FederatedPointerEvent) => tool.onPointerEnter(event);
@@ -24,17 +40,24 @@ export function Canvas() {
   const onPointerTap = (event: FederatedPointerEvent) => tool.onPointerTap(event);
 
   const onMovedEnd = (viewport: PixiViewport) => {
+    viewportBridge.setViewport(viewport);
     if (!artboardRef.current) return;
     artboardRef.current.hitArea = viewport.hitArea;
   };
 
   const undoManager = useUndoManger();
-  useKeyPress(["ctrl+z"], (e) => undoManager.undo());
-  useKeyPress(["ctrl+shift+z"], (e) => undoManager.redo());
+  useKeyPress(["ctrl+z"], () => undoManager.undo());
+  useKeyPress(["ctrl+shift+z"], () => undoManager.redo());
 
   return (
-    <Application width={window.innerWidth} height={window.innerHeight} resizeTo={window} backgroundAlpha={0}>
-      <Viewport drag pinch wheel decelerate onMovedEnd={onMovedEnd}>
+    <Application
+      width={window.innerWidth}
+      height={window.innerHeight}
+      resizeTo={window}
+      backgroundAlpha={0}
+      ref={(instance) => bridge.setApp(instance?.getApplication() ?? null)}
+    >
+      <Viewport ref={(instance) => viewportBridge.setViewport(instance ?? null)} drag pinch wheel decelerate onMovedEnd={onMovedEnd}>
         <Artboard
           ref={artboardRef}
           onPointerDown={onPointerDown}

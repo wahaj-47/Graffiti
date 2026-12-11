@@ -1,6 +1,7 @@
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
 import { Array, UndoManager, type AbstractType, type Doc, type Map } from "yjs";
+import { ensureSchema, type PieceMeta } from "~/engine/schema";
 
 type ObserverKind = "deep" | "shallow" | "none";
 
@@ -37,6 +38,13 @@ export function YProvider({ name, path, children }: YProviderProps) {
       trackedOrigins: new Set([provider.document.clientID]),
     });
 
+    // Migration + schema init must run after the doc is synced, so legacy docs
+    // are read before they are folded into the v2 shape.
+    const onSync = (originatedFromRemote: boolean) => {
+      if (originatedFromRemote) ensureSchema(provider.document);
+    };
+    provider.on("sync", onSync);
+
     setContext({
       provider: provider,
       doc: provider.document,
@@ -44,6 +52,7 @@ export function YProvider({ name, path, children }: YProviderProps) {
     });
 
     return () => {
+      provider.off("sync", onSync);
       provider.destroy();
     };
   }, [name, path]);
@@ -77,14 +86,18 @@ export function useUndoManger(): UndoManager {
   return context.undoManager;
 }
 
-export function useYArray<T>(name: string, kind: ObserverKind = "deep"): Array<T> {
+export function useMeta(): Map<any> {
+  return useYMap<any>("meta", "deep");
+}
+
+export function useYArray<T = any>(name: string, kind: ObserverKind = "deep"): Array<T> {
   const doc = useYDoc();
   const array = useMemo(() => doc.getArray<T>(name), [doc, name]);
   useObserve(array, kind);
   return array;
 }
 
-export function useYMap<T>(name: string, kind: ObserverKind = "deep"): Map<T> {
+export function useYMap<T = any>(name: string, kind: ObserverKind = "deep"): Map<T> {
   const doc = useYDoc();
   const map = useMemo(() => doc.getMap<T>(name), [doc, name]);
   useObserve(map, kind);
@@ -98,25 +111,14 @@ export function useObserve(object: AbstractType<any>, kind: ObserverKind = "deep
     switch (kind) {
       case "deep":
         object.observeDeep(redraw);
-        break;
+        return () => object.unobserveDeep(redraw);
       case "shallow":
         object.observe(redraw);
+        return () => object.unobserve(redraw);
       default:
-        break;
+        return undefined;
     }
-
-    return () => {
-      switch (kind) {
-        case "deep":
-          object.unobserveDeep(redraw);
-          break;
-        case "shallow":
-          object.unobserve(redraw);
-        default:
-          break;
-      }
-    };
-  });
+  }, [object, kind, redraw]);
 }
 
 function useRedraw() {

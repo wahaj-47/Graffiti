@@ -30,6 +30,13 @@ export function useKeyPress(
       pressed.push(event.key.toLowerCase());
       const curr = pressed.join("+");
 
+      const target = event.target;
+      const typing =
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+      if (typing) return;
+
       if (combinations.some((combo) => combo === curr)) {
         onKeyDownRef.current(event);
       }
@@ -46,6 +53,13 @@ export function useKeyPress(
       if (event.metaKey) released.push("meta");
       released.push(event.key.toLowerCase());
       const curr = released.join("+");
+
+      const target = event.target;
+      const typing =
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+      if (typing) return;
 
       if (onKeyUpRef.current && combinations.some((combo) => combo === curr)) {
         onKeyUpRef.current(event);

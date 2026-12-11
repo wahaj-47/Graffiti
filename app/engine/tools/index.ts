@@ -1,7 +1,10 @@
-import { PaintBrush } from "./PaintBrush";
-import { Eraser } from "./Eraser";
-import type { Tool } from "./Tool";
-
-export { PaintBrush, Eraser };
-
-export type { Tool };
+export { Tool } from "./Tool";
+export { StrokeTool } from "./StrokeTool";
+export { Brush, RadiusTool } from "./Brush";
+export { ShapeTool } from "./ShapeTool";
+export { PaintBrush } from "./PaintBrush";
+export { Eraser } from "./Eraser";
+export { Line } from "./Line";
+export { Rect } from "./Rect";
+export { Ellipse } from "./Ellipse";
+export { Eyedropper } from "./Eyedropper";

@@ -1,21 +1,67 @@
-import { createContext, useContext, useState, type Dispatch, type PropsWithChildren, type SetStateAction } from "react";
-import { PaintBrush, type Tool } from "~/engine/tools/";
+import { createContext, useContext, useRef, useState, type Dispatch, type PropsWithChildren, type SetStateAction } from "react";
+import { PaintBrush } from "~/engine/tools/";
+import type { Tool } from "~/engine/tools/";
+import { PaintBrush as PaintBrushDef } from "~/components/tool";
 import { useYDoc } from "./YContext";
+import { useLayers } from "./LayerContext";
+import type { ToolDefinition, ToolRunContext } from "~/types";
+import { nextOrder } from "~/engine/schema";
+
+interface Colorable {
+  color: string;
+}
+
+function isColorable(tool: Tool<any> | null): tool is Tool<any> & Colorable {
+  return !!tool && typeof (tool as unknown as Colorable).color === "string";
+}
 
 type ToolContextType = {
   tool: Tool<any>;
   setTool: Dispatch<SetStateAction<Tool<any>>>;
+  selectTool: (definition: ToolDefinition<any>) => void;
+  color: string;
+  setColor: (color: string) => void;
+  ctx: ToolRunContext;
 };
-type ToolProviderType = {};
-type ToolProviderProps = PropsWithChildren<ToolProviderType>;
 
 const ToolContext = createContext<ToolContextType | null>(null);
 
-export function ToolProvider({ children }: ToolProviderProps) {
+export function ToolProvider({ children }: PropsWithChildren) {
   const doc = useYDoc();
-  const [tool, setTool] = useState<Tool<any>>(new PaintBrush(doc, { color: "#ffffff", radius: 10 }));
+  const layers = useLayers();
 
-  return <ToolContext.Provider value={{ tool, setTool }}>{children}</ToolContext.Provider>;
+  const [color, setColor] = useState<string>(PaintBrushDef.defaultColor);
+
+  const toolRef = useRef<Tool<any> | null>(null);
+
+  const ctx: ToolRunContext = {
+    getLayerId: () => layers.activeLayerId,
+    nextOrder: () => nextOrder(doc),
+    sampleColor: (x, y) => layers.sampleColor(x, y),
+    setColor: (next) => {
+      setColor(next);
+      const active = toolRef.current;
+      if (isColorable(active)) {
+        active.color = next;
+      }
+    },
+  };
+
+  const [tool, setTool] = useState<Tool<any>>(() => {
+    const instance = new PaintBrush(doc, { ...PaintBrushDef.defaultConfig, color }, ctx);
+    toolRef.current = instance;
+    return instance;
+  });
+
+  toolRef.current = tool;
+
+  const selectTool = (definition: ToolDefinition<any>) => {
+    setTool(new definition.Engine(doc, { ...definition.defaultConfig, color }, ctx));
+  };
+
+  return (
+    <ToolContext.Provider value={{ tool, setTool, selectTool, color, setColor, ctx }}>{children}</ToolContext.Provider>
+  );
 }
 
 export const useTool = () => {

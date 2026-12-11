@@ -1,12 +1,22 @@
 import type { ComponentType } from "react";
 import type { LucideProps } from "lucide-react";
-import type { Tool } from "./engine/tools/Tool";
+import type { Graphics } from "pixi.js";
 import type { Doc } from "yjs";
+import type { Tool } from "./engine/tools/Tool";
+import type { Instruction } from "./engine/schema";
 
 export type Listener = () => void;
 
 export interface ToolConfig {
   id: string;
+}
+
+/** Services the engine needs from the app: active layer, stroke ordering, pixel sampling. */
+export interface ToolRunContext {
+  getLayerId(): string;
+  nextOrder(): number;
+  sampleColor(x: number, y: number): string | null;
+  setColor(color: string): void;
 }
 
 export interface ToolDefinition<T extends ToolConfig> {
@@ -15,10 +25,6 @@ export interface ToolDefinition<T extends ToolConfig> {
   defaultConfig: Omit<T, "id">;
   shortcut: string;
   Icon: ComponentType<LucideProps>;
-  Renderer: ComponentType<ToolRendererProps>;
-  Engine: new (doc: Doc, config: Omit<T, "id">) => Tool<T>;
+  Engine: new (doc: Doc, config: Omit<T, "id">, ctx: ToolRunContext) => Tool<T>;
+  paint: (g: Graphics, instructions: Instruction[], config: T) => void;
 }
-
-export type ToolRendererProps = {
-  index: number;
-};

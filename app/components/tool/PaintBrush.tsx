@@ -1,44 +1,15 @@
-import { extend } from "@pixi/react";
 import { PaintbrushIcon } from "lucide-react";
-import { Graphics, GraphicsPath, type PathInstruction } from "pixi.js";
-import { memo, useCallback } from "react";
-import { Array } from "yjs";
-import { useObserve, useYArray } from "~/context/YContext";
+import { PaintBrush as Engine, paint } from "~/engine/tools/PaintBrush";
 import type { PaintBrushConfig } from "~/engine/tools/PaintBrush";
-import type { ToolRendererProps, ToolConfig, ToolDefinition } from "~/types";
-import { PaintBrush as Engine } from "~/engine/tools/PaintBrush";
+import type { ToolDefinition } from "~/types";
 
-extend({ Graphics });
-
-const Renderer = memo(({ index }: ToolRendererProps) => {
-  const config = useYArray<ToolConfig>("history", "none").get(index) as PaintBrushConfig;
-  const instructions = useYArray<Array<unknown>>("instructions", "none").get(index);
-  useObserve(instructions, "deep");
-
-  const path = new GraphicsPath(instructions?.toArray() as PathInstruction[]);
-
-  const draw = useCallback(
-    (g: Graphics) => {
-      g.clear();
-      g.path(path).stroke({
-        width: config.radius,
-        color: config.color,
-        cap: "round",
-        join: "round",
-      });
-    },
-    [path],
-  );
-
-  return <pixiGraphics draw={draw} cullable></pixiGraphics>;
-});
-
-export const PaintBrush: ToolDefinition<PaintBrushConfig> = {
+export const PaintBrush: ToolDefinition<PaintBrushConfig> & { defaultColor: string } = {
   id: "paint-brush",
   name: "Paint Brush",
-  defaultConfig: { color: "#ffffff", radius: 10 },
+  defaultConfig: { color: "#ffffff", radius: 10, opacity: 1, smoothing: 0.3 },
+  defaultColor: "#ffffff",
   shortcut: "b",
   Icon: PaintbrushIcon,
-  Renderer: Renderer,
-  Engine: Engine,
+  Engine,
+  paint,
 };

@@ -1,0 +1,83 @@
+import { Container, RenderTexture, Sprite } from "pixi.js";
+import { extend } from "@pixi/react";
+import { useEffect, useMemo, useRef } from "react";
+import { useYArray, useYDoc, useYMap } from "~/context/YContext";
+import { useLayers } from "~/context/LayerContext";
+import { useCanvasBridge } from "~/context/CanvasBridgeContext";
+import { registry } from "~/components/tool";
+import { paintStroke, clearTexture } from "~/engine/brush/painter";
+import { strokeKey, type Instruction, type LayerMeta, type StrokeRecord } from "~/engine/schema";
+import { LiveStroke } from "./LiveStroke";
+
+extend({ Container, Sprite, RenderTexture });
+
+export function LayerRenderer({ layerId }: { layerId: string }) {
+  const doc = useYDoc();
+  const layers = useYMap<LayerMeta>("layers", "none");
+  const meta = useYMap("meta", "none");
+  const { textures } = useLayers();
+  const bridge = useCanvasBridge();
+
+  const layer = layers.get(layerId);
+  const width = meta.get("width") ?? 1920;
+  const height = meta.get("height") ?? 1080;
+
+  const rt = useMemo(() => RenderTexture.create({ width, height }), [width, height]);
+  const scratch = useMemo(() => RenderTexture.create({ width, height }), [width, height]);
+
+  useEffect(() => {
+    textures.set(layerId, rt);
+    return () => {
+      textures.delete(layerId);
+    };
+  }, [rt, layerId, textures]);
+
+  const strokes = useYMap<StrokeRecord>("strokes", "deep");
+  const committed = useMemo(
+    () =>
+      Array.from(strokes.values())
+        .filter((record) => record && record.layerId === layerId && record.done)
+        .sort((a, b) => a.order - b.order),
+    [strokes, layerId],
+  );
+
+  const painted = useRef<string[]>([]);
+
+  useEffect(() => {
+    const app = bridge.getApp();
+    if (!app) return;
+
+    const ids = committed.map((record) => record.id);
+    const previous = painted.current;
+
+    const isAppend = ids.length >= previous.length && previous.every((id, i) => ids[i] === id);
+
+    if (!isAppend) {
+      clearTexture(app.renderer, rt);
+      painted.current = [];
+    }
+
+    for (const record of committed) {
+      if (painted.current.includes(record.id)) continue;
+      const definition = registry[record.config.id as keyof typeof registry];
+      if (!definition) continue;
+      const instructions = doc.getArray<Instruction>(strokeKey(record.id)).toArray();
+      paintStroke(app.renderer, rt, scratch, record, instructions, definition.paint);
+      painted.current.push(record.id);
+    }
+  });
+
+  const live = useMemo(
+    () => Array.from(strokes.values()).filter((record) => record && record.layerId === layerId && !record.done),
+    [strokes, layerId],
+  );
+
+  return (
+    <pixiContainer alpha={layer?.opacity ?? 1} visible={layer?.visible ?? true}>
+      <pixiSprite texture={rt} />
+      {live.map((record) => (
+        <LiveStroke key={record.id} record={record} />
+      ))}
+    </pixiContainer>
+  );
+}

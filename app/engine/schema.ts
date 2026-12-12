@@ -153,7 +153,10 @@ function migrateLegacy(doc: Doc): void {
     const target = doc.getArray<Instruction>(strokeKey(id));
     const out: Instruction[] = [];
     const src = legacy.get(i);
-    for (const inst of src?.toArray() ?? []) {
+    // Real v1 docs store the per-stroke entry as a plain array (Yjs keeps nested plain
+    // arrays as-is); YArray only appears if it was created as a nested YType. Handle both.
+    const entries: LegacyInstruction[] = Array.isArray(src) ? (src as LegacyInstruction[]) : (src?.toArray() ?? []);
+    for (const inst of entries) {
       const d = inst.data;
       if (inst.action === "moveTo" || inst.action === "lineTo") {
         out.push({ a: "p", x: d[0], y: d[1], p: 0.5 });

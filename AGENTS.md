@@ -20,7 +20,8 @@ before making non-trivial changes.**
   - `npm run build` — `react-router build` → `build/client` + `build/server`.
   - `npm start` — production server (`node server.js`, port from `$PORT`, default 3000).
   - `npm run typecheck` — `react-router typegen && tsc -b`.
-  - No test or lint scripts exist. Do not assume CI.
+  - `npm test` — `vitest run` (node environment, `app/**/*.test.ts`; vitest.config.ts with tsconfigPaths). No lint. Do not assume CI.
+- Unit tests cover the engine core (`app/engine/schema.test.ts`, `brush/geometry.test.ts`, `tools/{Line,Rect,Ellipse,StrokeTool}.test.ts`) — pure logic, no Pixi runtime. Run `npm test` after engine changes.
 - **Env** (`.env`, loaded by `dotenv` in `server.js`): `DATABASE_URL` (required; throws if missing),
   `PORT`, `NODE_ENV`.
 - **Deployed**: https://graffiti-tezy.onrender.com/ (Docker multi-stage build, `Dockerfile`).

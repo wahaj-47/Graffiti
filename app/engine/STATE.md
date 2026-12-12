@@ -1,5 +1,10 @@
 # engine state (from code review a98f480..33d5c4a)
 
+## Fixed by tests
+- [FIXED] **`schema.ts` `migrateLegacy` crash on real legacy docs** — `legacy.get(i)` returns a plain
+  array in real v1 docs (Yjs keeps nested plain arrays as-is); `src.toArray()` threw ⇒ `ensureSchema`
+  crashed at sync for every legacy doc. Found by `schema.test.ts`; handles plain arrays + YArray.
+
 ## Important
 - [FIXED] **I6 `tools/ShapeTool.ts` `onPointerTap` no-op** — tap fires after `onPointerUp` (which runs
   `endTransaction`, nulling `this.stroke`); `this.transact([...])` early-returns ⇒ tapping a shape tool

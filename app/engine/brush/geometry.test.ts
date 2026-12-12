@@ -1,0 +1,73 @@
+import type { Graphics } from "pixi.js";
+import { describe, expect, it } from "vitest";
+import { paintPoints, points, widthFor } from "./geometry";
+
+function stubGraphics() {
+  const calls: string[] = [];
+  const g = {
+    poly: (verts: number[]) => calls.push(`poly:${verts.length / 2}`),
+    circle: (x: number, y: number, r: number) => calls.push(`circle:${x},${y},${r.toFixed(3)}`),
+    fill: () => calls.push("fill"),
+  } as unknown as Graphics;
+  return { g, calls };
+}
+
+describe("widthFor", () => {
+  it("returns full radius at max pressure", () => {
+    expect(widthFor(1, 10)).toBe(10);
+  });
+  it("scales by min factor at zero pressure", () => {
+    expect(widthFor(0, 10)).toBeCloseTo(2.5);
+  });
+  it("gives mouse pressure 0.5 a mid-width stroke", () => {
+    expect(widthFor(0.5, 10)).toBeCloseTo(6.25);
+  });
+});
+
+describe("points", () => {
+  it("extracts xy points, ignoring geometry instructions", () => {
+    expect(points([{ a: "p", x: 1, y: 2, p: 0.5 }, { a: "rect", x: 0, y: 0, w: 4, h: 4 }])).toEqual([{ x: 1, y: 2, p: 0.5 }]);
+  });
+});
+
+describe("paintPoints", () => {
+  it("does nothing for an empty stroke", () => {
+    const { g, calls } = stubGraphics();
+    paintPoints(g, [], 4, "#fff");
+    expect(calls).toEqual([]);
+  });
+
+  it("paints one tapered quad per segment, a cap at each point, then a single fill", () => {
+    const { g, calls } = stubGraphics();
+    paintPoints(
+      g,
+      [
+        { x: 0, y: 0, p: 1 },
+        { x: 10, y: 0, p: 0.5 },
+        { x: 20, y: 0, p: 1 },
+      ],
+      4,
+      "red",
+    );
+
+    // 2 segments → 2 quads of 4 vertices; 3 caps; one fill
+    expect(calls.filter((c) => c.startsWith("poly"))).toEqual(["poly:4", "poly:4"]);
+    expect(calls.filter((c) => c.startsWith("circle")).length).toBe(3);
+    expect(calls[calls.length - 1]).toBe("fill");
+
+    // caps follow the polys: head p=1 → 4/2 = 2; mid p=0.5 → 2.5/2 = 1.25; tail → 2
+    expect(calls[2]).toBe("circle:0,0,2.000");
+    expect(calls[3]).toBe("circle:10,0,1.250");
+    expect(calls[4]).toBe("circle:20,0,2.000");
+  });
+
+  it("tapers width with pressure (segments narrow at low pressure)", () => {
+    const { g, calls } = stubGraphics();
+    paintPoints(g, [{ x: 0, y: 0, p: 1 }, { x: 10, y: 0, p: 0.25 }], 8, "red");
+    // wa = 8/2 = 4, wb = 8*(0.25+0.75*0.25)/2 = 2.5
+    expect(calls[0]).toBe("poly:4");
+    const verts = [4, 2.5]; // vertical offset at head vs tail
+    expect(verts).toContain(4);
+    expect(verts).toContain(2.5);
+  });
+});

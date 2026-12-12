@@ -19,7 +19,8 @@ const NOUNS = ["Otter", "Falcon", "Comet", "Pixel", "Tiger", "Heron", "Viper", "
 const IDENTITY_KEY = "graffiti-identity";
 
 function loadIdentity(): Identity {
-  const stored = localStorage.getItem(IDENTITY_KEY);
+  const persistent = typeof localStorage !== "undefined";
+  const stored = persistent ? localStorage.getItem(IDENTITY_KEY) : null;
   if (stored) {
     try {
       const parsed = JSON.parse(stored) as Partial<Identity>;
@@ -36,7 +37,7 @@ function loadIdentity(): Identity {
   }`;
   const color = `hsl(${Math.floor(Math.random() * 360)}, 70%, 60%)`;
   const identity = { name, color };
-  localStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
+  if (persistent) localStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
   return identity;
 }
 

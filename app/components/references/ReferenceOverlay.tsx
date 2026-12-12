@@ -36,11 +36,16 @@ export function ReferenceOverlay() {
   };
 
   const update = (id: string, patch: Partial<Reference>) => {
+    const doc = references.doc;
+    if (!doc) return;
     const index = references.toArray().findIndex((r) => r.id === id);
     if (index < 0) return;
     const current = references.toArray()[index];
-    references.delete(index, 1);
-    references.insert(index, [{ ...current, ...patch }]);
+    // One transaction per update so a drag stroke is a single undo entry.
+    doc.transact(() => {
+      references.delete(index, 1);
+      references.insert(index, [{ ...current, ...patch }]);
+    }, doc.clientID);
   };
 
   const selected = references.toArray().find((r) => r.id === selectedId);

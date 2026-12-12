@@ -73,7 +73,14 @@ export function TopBar() {
           }}
         />
       ) : (
-        <button className="font-semibold text-zinc-200" onClick={() => setEditing(true)} title="Rename piece">
+        <button
+          className="font-semibold text-zinc-200"
+          onClick={() => {
+            setTitle(meta.get("title") ?? "Untitled");
+            setEditing(true);
+          }}
+          title="Rename piece"
+        >
           {meta.get("title") ?? "Untitled"}
         </button>
       )}

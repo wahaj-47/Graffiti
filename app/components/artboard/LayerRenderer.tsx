@@ -24,24 +24,23 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
 
   const rt = useMemo(() => RenderTexture.create({ width, height }), [width, height]);
   const scratch = useMemo(() => RenderTexture.create({ width, height }), [width, height]);
+  const painted = useRef<string[]>([]);
 
   useEffect(() => {
     textures.set(layerId, rt);
+    painted.current = []; // fresh texture: force a full rebuild
     return () => {
       textures.delete(layerId);
+      rt.destroy(true);
     };
   }, [rt, layerId, textures]);
 
   const strokes = useYMap<StrokeRecord>("strokes", "deep");
-  const committed = useMemo(
-    () =>
-      Array.from(strokes.values())
-        .filter((record) => record && record.layerId === layerId && record.done)
-        .sort((a, b) => a.order - b.order),
-    [strokes, layerId],
-  );
-
-  const painted = useRef<string[]>([]);
+  // No memo: the YMap identity is stable, so a memo keyed on it is dead.
+  // The deep-observe above already re-renders this component on every stroke change.
+  const committed = Array.from(strokes.values())
+    .filter((record) => record && record.layerId === layerId && record.done)
+    .sort((a, b) => a.order - b.order);
 
   useEffect(() => {
     const app = bridge.getApp();
@@ -67,10 +66,7 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
     }
   });
 
-  const live = useMemo(
-    () => Array.from(strokes.values()).filter((record) => record && record.layerId === layerId && !record.done),
-    [strokes, layerId],
-  );
+  const live = Array.from(strokes.values()).filter((record) => record && record.layerId === layerId && !record.done);
 
   return (
     <pixiContainer alpha={layer?.opacity ?? 1} visible={layer?.visible ?? true}>

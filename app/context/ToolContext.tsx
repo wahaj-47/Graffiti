@@ -33,19 +33,27 @@ export function ToolProvider({ children }: PropsWithChildren) {
   const [color, setColor] = useState<string>(PaintBrushDef.defaultColor);
 
   const toolRef = useRef<Tool<any> | null>(null);
+  const layersRef = useRef(layers);
+  layersRef.current = layers;
 
-  const ctx: ToolRunContext = {
-    getLayerId: () => layers.activeLayerId,
-    nextOrder: () => nextOrder(doc),
-    sampleColor: (x, y) => layers.sampleColor(x, y),
-    setColor: (next) => {
-      setColor(next);
-      const active = toolRef.current;
-      if (isColorable(active)) {
-        active.color = next;
-      }
-    },
-  };
+  // Stable context: tool instances capture `ctx` at construction and keep it forever.
+  // Reads go through refs so they always see the current active layer, never a render snapshot.
+  const ctxRef = useRef<ToolRunContext | null>(null);
+  if (!ctxRef.current) {
+    ctxRef.current = {
+      getLayerId: () => layersRef.current.activeLayerId,
+      nextOrder: () => nextOrder(doc),
+      sampleColor: (x, y) => layersRef.current.sampleColor(x, y),
+      setColor: (next) => {
+        setColor(next);
+        const active = toolRef.current;
+        if (isColorable(active)) {
+          active.color = next;
+        }
+      },
+    };
+  }
+  const ctx = ctxRef.current;
 
   const [tool, setTool] = useState<Tool<any>>(() => {
     const instance = new PaintBrush(doc, { ...PaintBrushDef.defaultConfig, color }, ctx);

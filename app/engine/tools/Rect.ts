@@ -20,7 +20,7 @@ export class Rect extends ShapeTool<RectConfig> {
   shape(start: Point, end: Point, shift: boolean): Instruction {
     const w = Math.abs(end.x - start.x);
     const h = Math.abs(end.y - start.y);
-    const size = shift ? Math.max(w, h) : 0;
+    const size = Math.max(w, h);
     return {
       a: "rect",
       x: Math.min(start.x, end.x),

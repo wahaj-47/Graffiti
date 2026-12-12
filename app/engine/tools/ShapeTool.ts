@@ -85,6 +85,7 @@ export abstract class ShapeTool<T extends ShapeConfig> extends Tool<T> {
   onPointerTap(e: FederatedPointerEvent): void {
     super.onPointerTap(e);
     const p = this.getLocalPosition(e);
+    this.beginTransaction();
     this.transact([this.shape(p, p, e.shiftKey)]);
     this.endTransaction();
   }

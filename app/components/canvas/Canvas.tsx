@@ -10,6 +10,7 @@ import { useTool } from "~/context/ToolContext";
 import { usePresence } from "~/context/PresenceContext";
 import { useCanvasBridge } from "~/context/CanvasBridgeContext";
 import { useViewport } from "~/context/ViewportContext";
+import { canUseDOM } from "~/client/utils";
 
 export function Canvas() {
   const artboardRef = useRef<Container<ContainerChild>>(null);
@@ -51,9 +52,9 @@ export function Canvas() {
 
   return (
     <Application
-      width={window.innerWidth}
-      height={window.innerHeight}
-      resizeTo={window}
+      width={canUseDOM ? window.innerWidth : 1280}
+      height={canUseDOM ? window.innerHeight : 720}
+      resizeTo={canUseDOM ? window : undefined}
       backgroundAlpha={0}
       ref={(instance) => bridge.setApp(instance?.getApplication() ?? null)}
     >

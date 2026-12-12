@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useRef, useState, type PropsWithChildren } from "react";
+import { createContext, useContext, useRef, useState, type Dispatch, type PropsWithChildren, type SetStateAction } from "react";
 import { RenderTexture } from "pixi.js";
 import { Map as YMap } from "yjs";
 import { useYArray, useYMap } from "./YContext";
@@ -27,7 +27,8 @@ export function LayerProvider({ children }: PropsWithChildren) {
   const layerOrder = useYArray<string>("layerOrder", "deep");
   const bridge = useCanvasBridge();
 
-  const ids = useMemo(() => Array.from(new Set(layerOrder.toArray())), [layerOrder]);
+  // No memo: the YArray identity is stable, so a memo keyed on it is dead. The deep-observe in useYArray re-renders this provider on every layerOrder change.
+  const ids = Array.from(new Set(layerOrder.toArray()));
   const [activeLayerId, setActiveLayerId] = useState<string>("base");
   const textures = useRef<LayerTextures>(new Map()).current;
 

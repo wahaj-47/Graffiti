@@ -184,9 +184,11 @@ arrays, and splitting persistence per layer. Don't build this now; don't block o
 
 **Phase 3 — Magma parity extras**
 - [ ] Export PNG (and PSD via `ag-psd` for MVP layers).
-- [ ] Comments/feedback pins anchored to world coordinates (Yjs map).
-- [ ] Brush presets UI (save/load named configs; share via URL/import).
-- [ ] Canvas resize; artboard presets.
+- [x] Comments/feedback pins anchored to world coordinates (Yjs map) — `CommentOverlay.tsx`, `comments` map.
+- [x] Brush presets UI (save/load named configs) — `Presets` section in DetailsPanel, `presets` map.
+      URL/import sharing not implemented.
+- [x] Canvas resize (TopBar “Canvas”, clamped 64–4096; textures rebuild via painted-reset).
+      Artboard presets not implemented.
 - [ ] Auth (optional): lightweight magic-link or anonymous identity upgrade path.
 - [ ] Voice/video (LiveKit) — only if the product goal demands it.
 

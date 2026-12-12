@@ -51,6 +51,23 @@ export interface Reference {
   visible: boolean;
 }
 
+export interface Comment {
+  id: string;
+  x: number;
+  y: number;
+  name: string;
+  color: string;
+  text: string;
+  ts: number;
+}
+
+export interface Preset {
+  id: string;
+  name: string;
+  toolId: string;
+  config: Record<string, unknown>;
+}
+
 export interface ChatMessage {
   clientId: number;
   name: string;

@@ -14,7 +14,7 @@ extend({ Container, Sprite, RenderTexture });
 export function LayerRenderer({ layerId }: { layerId: string }) {
   const doc = useYDoc();
   const layers = useYMap<LayerMeta>("layers", "none");
-  const meta = useYMap("meta", "none");
+  const meta = useYMap("meta", "deep"); // resize must re-render to rebuild textures
   const { textures } = useLayers();
   const bridge = useCanvasBridge();
 

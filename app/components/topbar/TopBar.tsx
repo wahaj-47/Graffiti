@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DownloadIcon, Redo2Icon, Undo2Icon } from "lucide-react";
+import { DownloadIcon, Maximize2Icon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { RenderTexture, Sprite } from "pixi.js";
 import { useMeta, useYArray, useYDoc, useYMap, useUndoManger } from "~/context/YContext";
 import { useLayers } from "~/context/LayerContext";
@@ -22,6 +22,16 @@ export function TopBar() {
 
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(meta.get("title") ?? "Untitled");
+  const [canvasPanel, setCanvasPanel] = useState(false);
+  const [w, setW] = useState(String(meta.get("width") ?? 1920));
+  const [h, setH] = useState(String(meta.get("height") ?? 1080));
+
+  const applyResize = () => {
+    const clamp = (v: string) => Math.min(4096, Math.max(64, Math.round(Number(v) || 1920)));
+    meta.set("width", clamp(w));
+    meta.set("height", clamp(h));
+    setCanvasPanel(false);
+  };
 
   const exportPng = () => {
     const app = bridge.getApp();
@@ -106,6 +116,48 @@ export function TopBar() {
       <button className="flex items-center gap-1 text-zinc-400 hover:text-white" onClick={exportPng} title="Export PNG">
         <DownloadIcon size={16} /> Export
       </button>
+
+      <div className="relative">
+        <button
+          className="flex items-center gap-1 text-zinc-400 hover:text-white"
+          onClick={() => {
+            setW(String(meta.get("width") ?? 1920));
+            setH(String(meta.get("height") ?? 1080));
+            setCanvasPanel(true);
+          }}
+          title="Canvas size"
+        >
+          <Maximize2Icon size={16} /> Canvas
+        </button>
+        {canvasPanel && (
+          <div className="absolute top-8 left-0 z-10 flex items-center gap-2 rounded-md bg-zinc-800 p-2 text-xs">
+            <label className="flex items-center gap-1 text-zinc-400">
+              W
+              <input
+                className="w-14 rounded bg-zinc-900 px-1 py-0.5 text-zinc-200"
+                value={w}
+                inputMode="numeric"
+                onChange={(e) => setW(e.target.value)}
+              />
+            </label>
+            <label className="flex items-center gap-1 text-zinc-400">
+              H
+              <input
+                className="w-14 rounded bg-zinc-900 px-1 py-0.5 text-zinc-200"
+                value={h}
+                inputMode="numeric"
+                onChange={(e) => setH(e.target.value)}
+              />
+            </label>
+            <button className="text-zinc-300 hover:text-white" onClick={applyResize}>
+              Apply
+            </button>
+            <button className="text-zinc-400 hover:text-white" onClick={() => setCanvasPanel(false)}>
+              Close
+            </button>
+          </div>
+        )}
+      </div>
 
       <div className="flex items-center gap-1 text-zinc-400" title="People here">
         <span className="inline-block size-2 rounded-full bg-green-500" />

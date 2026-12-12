@@ -32,6 +32,15 @@ Run this before and after any Yjs/protocol, rendering, or persistence change.
       `ensureSchema` folds `history`/`instructions` into the base layer, and the doc stays
       editable; second load does not duplicate strokes.
 - [ ] **Export PNG**: layers composite to a 1920x1080 (meta width/height) PNG download.
+- [ ] **Canvas resize** (TopBar “Canvas”): apply W/H in tab A → artboard background and ALL layer
+      textures rebuild at the new size in both tabs; existing strokes survive (full re-raster) and
+      are clipped when shrinking. Export PNG follows the new size.
+- [ ] **Comment pins**: “Comment” button → click canvas (tab A) → pin with initial + color appears
+      at the world position in tab B; typing text syncs; pin survives zoom/pan (toScreen); delete
+      removes it in both tabs; pin persists across reload.
+- [ ] **Brush presets**: save current tool config under a name in tab A → list appears in tab B;
+      apply loads the engine + config + color; delete removes. Applying a preset switches the active
+      tool (DetailsPanel shows the preset tool’s properties).
 
 ## Known fragile areas to watch
 

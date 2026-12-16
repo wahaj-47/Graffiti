@@ -53,7 +53,7 @@ export function LayerPanel() {
             </button>
 
             <input
-              className="bg-transparent w-24 text-sm outline-none"
+              className="bg-transparent flex-1 min-w-0 text-sm outline-none"
               value={layer.name}
               onChange={(e) => setLayerProps(id, { name: e.target.value })}
             />
@@ -64,13 +64,13 @@ export function LayerPanel() {
               max={1}
               step={0.05}
               value={layer.opacity}
-              className="w-12"
+              className="w-12 shrink-0"
               title={`Opacity ${Math.round(layer.opacity * 100)}%`}
               onChange={(e) => setLayerProps(id, { opacity: Number(e.target.value) })}
             />
 
             <button
-              className="text-zinc-400"
+              className="shrink-0 text-zinc-400"
               title="Move up"
               aria-label="Move layer up"
               onClick={(e) => {
@@ -81,7 +81,7 @@ export function LayerPanel() {
               ▲
             </button>
             <button
-              className="text-zinc-400"
+              className="shrink-0 text-zinc-400"
               title="Move down"
               aria-label="Move layer down"
               onClick={(e) => {
@@ -93,7 +93,7 @@ export function LayerPanel() {
             </button>
             {layerOrder.length > 1 && (
               <button
-                className="text-zinc-400"
+                className="shrink-0 text-zinc-400"
                 title="Delete layer"
                 aria-label="Delete layer"
                 onClick={(e) => {

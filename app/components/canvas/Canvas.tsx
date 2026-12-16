@@ -29,7 +29,7 @@ export function Canvas() {
     const now = Date.now();
     if (now - lastCursor.current > 50) {
       lastCursor.current = now;
-      const { x, y } = event.getLocalPosition(event.target, event.global);
+      const { x, y } = event.getLocalPosition(event.target);
       setCursor(x, y);
     }
   };

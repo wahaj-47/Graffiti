@@ -2,6 +2,7 @@ import { createContext, useContext, useRef, useState, type Dispatch, type PropsW
 import { PaintBrush } from "~/engine/tools/";
 import type { Tool } from "~/engine/tools/";
 import { PaintBrush as PaintBrushDef } from "~/components/tool";
+import { resolveToolConfig } from "./toolConfig";
 import { useYDoc } from "./YContext";
 import { useLayers } from "./LayerContext";
 import type { ToolDefinition, ToolRunContext } from "~/types";
@@ -56,7 +57,7 @@ export function ToolProvider({ children }: PropsWithChildren) {
   const ctx = ctxRef.current;
 
   const [tool, setTool] = useState<Tool<any>>(() => {
-    const instance = new PaintBrush(doc, { ...PaintBrushDef.defaultConfig, color }, ctx);
+    const instance = new PaintBrush(doc, resolveToolConfig(PaintBrushDef, color), ctx);
     toolRef.current = instance;
     return instance;
   });
@@ -64,11 +65,11 @@ export function ToolProvider({ children }: PropsWithChildren) {
   toolRef.current = tool;
 
   const selectTool = (definition: ToolDefinition<any>) => {
-    setTool(new definition.Engine(doc, { ...definition.defaultConfig, color }, ctx));
+    setTool(new definition.Engine(doc, resolveToolConfig(definition, color), ctx));
   };
 
   return (
-    <ToolContext.Provider value={{ tool, setTool, selectTool, color, setColor, ctx }}>{children}</ToolContext.Provider>
+    <ToolContext.Provider value={{ tool, setTool, selectTool, color, setColor: ctx.setColor, ctx }}>{children}</ToolContext.Provider>
   );
 }
 

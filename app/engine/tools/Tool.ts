@@ -97,7 +97,10 @@ export abstract class Tool<T extends ToolConfig> {
   }
 
   protected getLocalPosition(e: FederatedPointerEvent) {
-    return e.getLocalPosition(e.target, e.global);
+    // NOTE: pixi's signature is getLocalPosition(container, point?, globalPos?) — the second
+    // argument is the OUTPUT point. Passing e.global here made pixi write into (and return)
+    // the event's own global point, which pixi overwrites on every subsequent event.
+    return e.getLocalPosition(e.target);
   }
 
   onPointerDown(e: FederatedPointerEvent): void {

@@ -103,4 +103,38 @@ describe("Line pointer lifecycle", () => {
     expect(rec.done).toBe(true);
     expect(doc.getArray(`stroke:${rec.id}`).toArray()).toEqual([{ a: "line", x1: 7, y1: 9, x2: 7, y2: 9 }]);
   });
+
+  it("keeps the drag start when pixi reuses the event's global point", () => {
+    // Pixi reuses one FederatedPointerEvent across dispatches and overwrites
+    // `event.global` each time (EventSystem: event.global.copyFrom(event.screen)).
+    // A saved reference to that point would drift, collapsing shapes to a
+    // zero-length line at the current position.
+    const doc = new Doc();
+    const tool = new Line(doc, { radius: 2, opacity: 1, color: "#fff" }, ctx);
+    const event = {
+      global: { x: 0, y: 0 },
+      target: {},
+      shiftKey: false,
+      pressure: 0.5,
+      // pixi semantics: getLocalPosition(container, point?, globalPos?) writes the
+      // result into `point` when provided and returns that same object.
+      getLocalPosition: (_container: unknown, point?: { x: number; y: number }) => {
+        const out = point ?? { x: 0, y: 0 };
+        out.x = event.global.x;
+        out.y = event.global.y;
+        return out;
+      },
+    } as unknown as FederatedPointerEvent;
+
+    tool.onPointerOver(event);
+    tool.onPointerDown(event);
+
+    event.global.x = 10; // simulate pixi overwriting global on the next dispatch
+    event.global.y = 5;
+    tool.onPointerMove(event);
+
+    const rec = Array.from(doc.getMap<StrokeRecord>("strokes").values())[0];
+    const geom = doc.getArray(`stroke:${rec.id}`).toArray()[0] as LineInstr;
+    expect(geom).toMatchObject({ a: "line", x1: 0, y1: 0, x2: 10, y2: 5 });
+  });
 });

@@ -40,10 +40,9 @@ export function YProvider({ name, path, children }: YProviderProps) {
 
     // Migration + schema init must run after the doc is synced, so legacy docs
     // are read before they are folded into the v2 shape.
-    const onSync = (originatedFromRemote: boolean) => {
-      if (originatedFromRemote) ensureSchema(provider.document);
-    };
-    provider.on("sync", onSync);
+    // NOTE: @hocuspocus/provider 3.x emits "synced" (payload { state }), not "sync".
+    const onSynced = () => ensureSchema(provider.document);
+    provider.on("synced", onSynced);
 
     setContext({
       provider: provider,
@@ -52,7 +51,7 @@ export function YProvider({ name, path, children }: YProviderProps) {
     });
 
     return () => {
-      provider.off("sync", onSync);
+      provider.off("synced", onSynced);
       provider.destroy();
     };
   }, [name, path]);

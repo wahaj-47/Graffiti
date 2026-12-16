@@ -15,7 +15,7 @@ import { GripVertical } from "lucide-react";
 import { useDraggable } from "~/hooks/useDraggable";
 
 function Property(props: GPropertySpecifiers<Tool<any>, keyof Tool<any>>) {
-  const { tool } = useTool();
+  const { tool, setColor } = useTool();
   const { type, label, get, set } = props;
   const value = useSyncExternalStore(tool.subscribe.bind(tool), get);
 
@@ -40,8 +40,9 @@ function Property(props: GPropertySpecifiers<Tool<any>, keyof Tool<any>>) {
         </div>
       );
 
+    // Shared-state writer: `setColor` updates the active tool (and the color new tools inherit).
     case "color":
-      return <Color key={label} value={value} onChange={(value) => set(value)} />;
+      return <Color key={label} value={value} onChange={(value) => setColor(value)} />;
 
     default:
       return null;

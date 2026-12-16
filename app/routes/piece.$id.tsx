@@ -11,6 +11,7 @@ import { CommentOverlay } from "~/components/comments/CommentOverlay";
 import { ToolProvider } from "~/context/ToolContext";
 import { YProvider } from "~/context/YContext";
 import { CanvasBridgeProvider } from "~/context/CanvasBridgeContext";
+import { ViewportProvider } from "~/context/ViewportContext";
 import { PresenceProvider } from "~/context/PresenceContext";
 import { LayerProvider } from "~/context/LayerContext";
 
@@ -24,23 +25,25 @@ export default function Piece({ params }: Route.ComponentProps) {
   return (
     <YProvider path="/join" name={`${id}`}>
       <CanvasBridgeProvider>
-        <PresenceProvider>
-          <LayerProvider>
-            <ToolProvider>
-              <div className="bg-zinc-900">
-                <Toolbar></Toolbar>
-                <DetailsPanel></DetailsPanel>
-                <LayerPanel></LayerPanel>
-                <ChatPanel></ChatPanel>
-                <TopBar></TopBar>
-                <ReferenceOverlay></ReferenceOverlay>
-                <CommentOverlay></CommentOverlay>
-                <PresenceOverlay></PresenceOverlay>
-                <Canvas></Canvas>
-              </div>
-            </ToolProvider>
-          </LayerProvider>
-        </PresenceProvider>
+        <ViewportProvider>
+          <PresenceProvider>
+            <LayerProvider>
+              <ToolProvider>
+                <div className="bg-zinc-900">
+                  <Toolbar></Toolbar>
+                  <DetailsPanel></DetailsPanel>
+                  <LayerPanel></LayerPanel>
+                  <ChatPanel></ChatPanel>
+                  <TopBar></TopBar>
+                  <ReferenceOverlay></ReferenceOverlay>
+                  <CommentOverlay></CommentOverlay>
+                  <PresenceOverlay></PresenceOverlay>
+                  <Canvas></Canvas>
+                </div>
+              </ToolProvider>
+            </LayerProvider>
+          </PresenceProvider>
+        </ViewportProvider>
       </CanvasBridgeProvider>
     </YProvider>
   );

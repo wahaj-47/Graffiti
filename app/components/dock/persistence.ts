@@ -2,10 +2,11 @@ import type { DockviewApi, SerializedDockview } from "dockview-react";
 
 /**
  * Per-browser dock layout. UI state only — never synced via Yjs.
- * v2: layouts stored under the v1 key can contain groups clamped to dockview's
- * 100px default minimum width; bumping the key forces the corrected defaults.
+ * v3: the tools strip is now a locked, headerless group; layouts stored under
+ * the v2 key restore the old resizable, closable tools panel, so bumping the
+ * key forces the corrected defaults.
  */
-export const LAYOUT_STORAGE_KEY = "graffiti-dockview-layout-v2";
+export const LAYOUT_STORAGE_KEY = "graffiti-dockview-layout-v3";
 
 export function loadLayout(): SerializedDockview | null {
   try {

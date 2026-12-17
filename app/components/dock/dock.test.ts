@@ -1,38 +1,81 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AddPanelOptions, DockviewApi, SerializedDockview } from "dockview-react";
-import { DEFAULT_PANELS, TOOLS_PANEL_WIDTH, addDefaultPanels } from "./defaultPanels";
+import type { AddGroupOptions, AddPanelOptions, DockviewApi, SerializedDockview } from "dockview-react";
+import { DEFAULT_LAYOUT, TOOLS_GROUP_ID, TOOLS_PANEL_WIDTH, addDefaultPanels } from "./defaultPanels";
 import { LAYOUT_STORAGE_KEY, loadLayout, saveLayout } from "./persistence";
 
 function fakeApi() {
-  const added: AddPanelOptions[] = [];
+  const log: Array<{ kind: "panel" | "group"; id: string | undefined }> = [];
   const api = {
     addPanel: (options: AddPanelOptions) => {
-      added.push(options);
+      log.push({ kind: "panel", id: options.id });
+    },
+    addGroup: (options: AddGroupOptions) => {
+      log.push({ kind: "group", id: options.id });
     },
     toJSON: () => ({ marker: "layout" }) as unknown as SerializedDockview,
   };
-  return { api, added };
+  return { api, log };
+}
+
+function panelOptions(id: string): AddPanelOptions | undefined {
+  const step = DEFAULT_LAYOUT.find(
+    (s): s is { kind: "panel"; options: AddPanelOptions } => s.kind === "panel" && s.options.id === id,
+  );
+  return step?.options;
+}
+
+function groupOptions(id: string): AddGroupOptions | undefined {
+  const step = DEFAULT_LAYOUT.find(
+    (s): s is { kind: "group"; options: AddGroupOptions } => s.kind === "group" && s.options.id === id,
+  );
+  return step?.options;
 }
 
 describe("addDefaultPanels", () => {
-  it("adds one panel per default definition, canvas first", () => {
-    const { api, added } = fakeApi();
-    addDefaultPanels(api as unknown as Pick<DockviewApi, "addPanel">);
-    expect(added.map((p) => p.id)).toEqual(["canvas", "tools", "properties", "layers", "chat"]);
+  it("applies the default layout in order: canvas, tools strip, right column", () => {
+    const { api, log } = fakeApi();
+    addDefaultPanels(api as unknown as Pick<DockviewApi, "addPanel" | "addGroup">);
+    expect(log).toEqual([
+      { kind: "panel", id: "canvas" },
+      { kind: "group", id: TOOLS_GROUP_ID },
+      { kind: "panel", id: "tools" },
+      { kind: "panel", id: "properties" },
+      { kind: "panel", id: "layers" },
+      { kind: "panel", id: "chat" },
+    ]);
   });
 
   it("places tools left of the canvas and stacks the right column", () => {
-    expect(DEFAULT_PANELS[0].position).toBeUndefined();
-    expect(DEFAULT_PANELS[1].position).toEqual({ direction: "left" });
-    expect(DEFAULT_PANELS[2].position).toEqual({ direction: "right" });
-    expect(DEFAULT_PANELS[3].position).toEqual({ referencePanel: "properties", direction: "below" });
-    expect(DEFAULT_PANELS[4].position).toEqual({ referencePanel: "layers", direction: "below" });
+    expect(panelOptions("canvas")?.position).toBeUndefined();
+    expect(groupOptions(TOOLS_GROUP_ID)?.direction).toBe("left");
+    expect(panelOptions("tools")?.position).toEqual({ referenceGroup: TOOLS_GROUP_ID, direction: "within" });
+    expect(panelOptions("properties")?.position).toEqual({ direction: "right" });
+    expect(panelOptions("layers")?.position).toEqual({ referencePanel: "properties", direction: "below" });
+    expect(panelOptions("chat")?.position).toEqual({ referencePanel: "layers", direction: "below" });
   });
 
-  it("keeps the tools panel at icon width with a matching minimum", () => {
-    const tools = DEFAULT_PANELS.find((p) => p.id === "tools");
+  it("renders the tools strip headerless so it has no label and no close button", () => {
+    const group = groupOptions(TOOLS_GROUP_ID);
+    expect(group?.hideHeader).toBe(true);
+    expect(group?.locked).toBe(true);
+    // The tools panel must not land in the canvas group: its placement has to
+    // name the headerless tools group explicitly.
+    expect(panelOptions("tools")?.position).toBeDefined();
+    // No title to leak into the group's accessible label if the header returns.
+    expect(panelOptions("tools")?.title).toBeUndefined();
+  });
+
+  it("keeps the tools group active-independent of the tools panel", () => {
+    // An empty group must not become the active group, or the direction-relative
+    // panels after it would split against it instead of the canvas.
+    expect(groupOptions(TOOLS_GROUP_ID)?.skipSetActive).toBe(true);
+  });
+
+  it("pins the tools panel at icon width with a matching minimum and maximum", () => {
+    const tools = panelOptions("tools");
     expect(tools?.initialWidth).toBe(TOOLS_PANEL_WIDTH);
     expect(tools?.minimumWidth).toBe(TOOLS_PANEL_WIDTH);
+    expect(tools?.maximumWidth).toBe(TOOLS_PANEL_WIDTH);
   });
 });
 

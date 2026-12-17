@@ -1,31 +1,18 @@
-import { EyeIcon, EyeOffIcon, GripVertical, PlusIcon, Trash2Icon } from "lucide-react";
+import { EyeIcon, EyeOffIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useLayers } from "~/context/LayerContext";
-import { useDraggable } from "~/hooks/useDraggable";
 
 export function LayerPanel() {
   const { layerOrder, layers, activeLayerId, setActiveLayerId, addLayer, removeLayer, reorderLayer, setLayerProps } =
     useLayers();
-  const { transform, listeners } = useDraggable("layers");
-
-  const style = { transform: `translate(${transform.x}px, ${transform.y}px)` };
 
   const topToBottom = [...layerOrder].reverse();
 
   return (
-    <div className="absolute bottom-2 left-2 w-56 bg-zinc-800 rounded-md p-3 space-y-2" style={style}>
-      <div className="flex justify-between items-center">
-        <h4>Layers</h4>
-        <div className="flex gap-1">
-          <button
-            className="text-zinc-400 hover:text-white"
-            onClick={addLayer}
-            title="Add layer"
-            aria-label="Add layer"
-          >
-            <PlusIcon size={16} />
-          </button>
-          <GripVertical className="cursor-grab text-zinc-400" {...listeners} />
-        </div>
+    <div className="space-y-2 p-3">
+      <div className="flex justify-end">
+        <button className="text-zinc-400 hover:text-white" onClick={addLayer} title="Add layer" aria-label="Add layer">
+          <PlusIcon size={16} />
+        </button>
       </div>
 
       {topToBottom.map((id) => {

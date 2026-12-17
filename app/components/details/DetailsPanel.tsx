@@ -10,9 +10,7 @@ import { Color } from "../property/Color";
 import { Slider } from "../ui/slider";
 import { Separator } from "../ui/separator";
 import type { Tool } from "~/engine/tools";
-import { useRef, useState, useSyncExternalStore } from "react";
-import { GripVertical } from "lucide-react";
-import { useDraggable } from "~/hooks/useDraggable";
+import { useState, useSyncExternalStore } from "react";
 
 function Property(props: GPropertySpecifiers<Tool<any>, keyof Tool<any>>) {
   const { tool, setColor } = useTool();
@@ -52,19 +50,9 @@ function Property(props: GPropertySpecifiers<Tool<any>, keyof Tool<any>>) {
 export function DetailsPanel() {
   const { tool } = useTool();
   const properties = getGProps(tool);
-  const { transform, listeners } = useDraggable();
-
-  const style = {
-    transform: `translate(${transform.x}px, ${transform.y}px)`,
-  };
 
   return (
-    <div className="absolute top-2 right-2 space-y-2 bg-zinc-800 p-4 rounded-md" style={style}>
-      <div className="flex justify-between">
-        <h4>Properties</h4>
-        <GripVertical className="cursor-grab" {...listeners} />
-      </div>
-      <Separator></Separator>
+    <div className="space-y-2 p-3">
       {properties.map((property, index) => (
         <Property key={index} {...property} />
       ))}

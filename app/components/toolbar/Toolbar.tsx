@@ -6,7 +6,7 @@ import { useTool } from "~/context/ToolContext";
 
 export function Toolbar() {
   return (
-    <div className="absolute m-2 flex flex-col">
+    <div className="flex h-full flex-col items-center gap-1 p-1">
       <ToolButton tool={PaintBrush}></ToolButton>
       <ToolButton tool={Eraser}></ToolButton>
       <ToolButton tool={Line}></ToolButton>

@@ -1,17 +1,13 @@
 import { useState } from "react";
-import { GripVertical, SendIcon } from "lucide-react";
+import { SendIcon } from "lucide-react";
 import { useYArray } from "~/context/YContext";
 import { usePresence } from "~/context/PresenceContext";
-import { useDraggable } from "~/hooks/useDraggable";
 import type { ChatMessage } from "~/engine/schema";
 
 export function ChatPanel() {
   const chat = useYArray<ChatMessage>("chat", "deep");
   const { identity } = usePresence();
   const [text, setText] = useState("");
-  const { transform, listeners } = useDraggable("chat");
-
-  const style = { transform: `translate(${transform.x}px, ${transform.y}px)` };
 
   const send = () => {
     const trimmed = text.trim();
@@ -32,12 +28,7 @@ export function ChatPanel() {
   const messages = chat.toArray();
 
   return (
-    <div className="absolute top-16 right-2 w-64 bg-zinc-800 rounded-md p-3 space-y-2" style={style}>
-      <div className="flex justify-between">
-        <h4>Chat</h4>
-        <GripVertical className="cursor-grab text-zinc-400" {...listeners} />
-      </div>
-
+    <div className="space-y-2 p-3">
       <div className="max-h-48 overflow-y-auto space-y-1 text-sm">
         {messages.map((message, index) => (
           <div key={index}>

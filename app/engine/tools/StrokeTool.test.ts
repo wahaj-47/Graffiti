@@ -17,8 +17,8 @@ const ctx: ToolRunContext = {
   setColor: () => {},
 };
 
-function ev(x: number, y: number, pressure = 0.5) {
-  return { global: { x, y }, target: {}, pressure, shiftKey: false, getLocalPosition: () => ({ x, y }) } as unknown as FederatedPointerEvent;
+function ev(x: number, y: number, pressure = 0.5, pointerType?: string) {
+  return { global: { x, y }, target: {}, pressure, pointerType, shiftKey: false, getLocalPosition: () => ({ x, y }) } as unknown as FederatedPointerEvent;
 }
 
 function setup(smoothing: number) {
@@ -54,8 +54,8 @@ describe("StrokeTool stroke lifecycle", () => {
 
     expect(strokes.get(rec.id)!.done).toBe(true);
     expect(geom(doc, rec.id)).toEqual([
-      { a: "p", x: 0, y: 0, p: 0.5 },
-      { a: "p", x: 5, y: 0, p: 0.5 }, // last + (1 - smoothing) * dx
+      { a: "p", x: 0, y: 0, p: 1 },
+      { a: "p", x: 5, y: 0, p: 1 }, // last + (1 - smoothing) * dx
     ]);
   });
 
@@ -64,7 +64,7 @@ describe("StrokeTool stroke lifecycle", () => {
     tool.onPointerOver(ev(0, 0));
     tool.onPointerDown(ev(0, 0));
     tool.onPointerMove(ev(10, 0));
-    expect(geom(doc, firstRecord(doc).id)[1]).toEqual({ a: "p", x: 10, y: 0, p: 0.5 });
+    expect(geom(doc, firstRecord(doc).id)[1]).toEqual({ a: "p", x: 10, y: 0, p: 1 });
   });
 
   it("skips moves whose smoothed step is below the distance threshold", () => {
@@ -91,10 +91,20 @@ describe("StrokeTool stroke lifecycle", () => {
     expect(firstRecord(doc).done).toBe(true);
   });
 
-  it("uses pressure when the event reports one", () => {
+  it("records pen pressure verbatim, including on moves", () => {
     const { doc, tool } = setup(0);
-    tool.onPointerOver(ev(0, 0));
-    tool.onPointerDown(ev(0, 0, 1));
+    tool.onPointerOver(ev(0, 0, 0.2, "pen"));
+    tool.onPointerDown(ev(0, 0, 0.2, "pen"));
+    expect(geom(doc, firstRecord(doc).id)[0]).toEqual({ a: "p", x: 0, y: 0, p: 0.2 });
+
+    tool.onPointerMove(ev(10, 0, 0.8, "pen"));
+    expect(geom(doc, firstRecord(doc).id)[1]).toEqual({ a: "p", x: 10, y: 0, p: 0.8 });
+  });
+
+  it("records full pressure for mouse input regardless of reported pressure", () => {
+    const { doc, tool } = setup(0);
+    tool.onPointerOver(ev(0, 0, 0, "mouse"));
+    tool.onPointerDown(ev(0, 0, 0, "mouse"));
     expect(geom(doc, firstRecord(doc).id)[0]).toEqual({ a: "p", x: 0, y: 0, p: 1 });
   });
 

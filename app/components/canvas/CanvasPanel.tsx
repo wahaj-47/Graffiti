@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Canvas } from "./Canvas";
+import { widthFor, pressureFor } from "~/engine/brush/geometry";
 import { registry } from "~/components/tool";
 import { useTool } from "~/context/ToolContext";
 import { useViewport } from "~/context/ViewportContext";
@@ -44,8 +45,12 @@ export function CanvasPanel() {
     if (!isRing || !ringEl || !wrap) return;
     const rect = wrap.getBoundingClientRect();
     const radius = Number((tool.getConfig() as { radius?: number }).radius ?? 0);
+    // Same mapping StrokeTool records: pen pressure verbatim, mouse/touch full width.
+    const pressure = pressureFor(event.pointerType, event.pressure);
     const zoom = viewportBridge.getViewport()?.scale.x ?? 1;
-    const diameter = Math.max(4, radius * 2 * zoom);
+    // paintPoints draws strokes widthFor(pressure, radius) world-units wide,
+    // so the ring matches the brush's actual footprint, not the raw radius.
+    const diameter = Math.max(4, widthFor(pressure, radius) * zoom);
     ringEl.style.display = "block";
     ringEl.style.width = `${diameter}px`;
     ringEl.style.height = `${diameter}px`;

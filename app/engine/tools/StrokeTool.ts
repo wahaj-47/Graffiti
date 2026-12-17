@@ -1,4 +1,5 @@
 import type { FederatedPointerEvent } from "pixi.js";
+import { pressureFor } from "~/engine/brush/geometry";
 import { Tool } from "./Tool";
 import type { ToolConfig } from "~/types";
 import type { Instruction, StrokePoint } from "~/engine/schema";
@@ -15,6 +16,8 @@ export interface StrokeToolConfig extends ToolConfig {
  *
  * Stabilizer: exponential smoothing toward the raw pointer,
  * `p = prev + (1 - s) * (target - prev)` with `s` from the Smoothing property.
+ *
+ * Pressure: only the pen varies stroke width; mouse/touch record full pressure.
  */
 export abstract class StrokeTool<T extends StrokeToolConfig> extends Tool<T> {
   private last: StrokePoint | null = null;
@@ -22,7 +25,7 @@ export abstract class StrokeTool<T extends StrokeToolConfig> extends Tool<T> {
   protected beginStroke(e: FederatedPointerEvent): void {
     this.beginTransaction();
     const { x, y } = this.getLocalPosition(e);
-    const p = e.pressure || 0.5;
+    const p = pressureFor(e.pointerType, e.pressure);
     this.last = { x, y, p };
     this.transact([{ a: "p", x, y, p }]);
   }
@@ -36,7 +39,7 @@ export abstract class StrokeTool<T extends StrokeToolConfig> extends Tool<T> {
     if (!Tool.isPointerDown || !Tool.isPointerOver) return;
 
     const target = this.getLocalPosition(e);
-    const p = e.pressure || 0.5;
+    const p = pressureFor(e.pointerType, e.pressure);
 
     const last = this.last;
     if (!last) {
@@ -94,7 +97,7 @@ export abstract class StrokeTool<T extends StrokeToolConfig> extends Tool<T> {
   onPointerTap(e: FederatedPointerEvent): void {
     super.onPointerTap(e);
     const { x, y } = this.getLocalPosition(e);
-    const p = e.pressure || 0.5;
+    const p = pressureFor(e.pointerType, e.pressure);
     const instruction: Instruction = { a: "p", x, y, p };
     this.transact([instruction]);
     this.endTransaction();

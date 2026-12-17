@@ -1,6 +1,6 @@
 import type { Graphics } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import { paintPoints, points, widthFor } from "./geometry";
+import { paintPoints, points, pressureFor, widthFor } from "./geometry";
 
 function stubGraphics() {
   const calls: string[] = [];
@@ -19,8 +19,22 @@ describe("widthFor", () => {
   it("scales by min factor at zero pressure", () => {
     expect(widthFor(0, 10)).toBeCloseTo(2.5);
   });
-  it("gives mouse pressure 0.5 a mid-width stroke", () => {
+  it("gives mid pressure a mid-width stroke", () => {
     expect(widthFor(0.5, 10)).toBeCloseTo(6.25);
+  });
+});
+
+describe("pressureFor", () => {
+  it("passes pen pressure through verbatim", () => {
+    expect(pressureFor("pen", 0.3)).toBe(0.3);
+    expect(pressureFor("pen", 1)).toBe(1);
+  });
+  it("draws mouse input at full pressure", () => {
+    expect(pressureFor("mouse", 0)).toBe(1);
+    expect(pressureFor("mouse", 0.5)).toBe(1);
+  });
+  it("draws touch input at full pressure", () => {
+    expect(pressureFor("touch", 0.5)).toBe(1);
   });
 });
 

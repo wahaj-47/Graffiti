@@ -28,6 +28,6 @@ export interface ToolDefinition<T extends ToolConfig> {
   Engine: new (doc: Doc, config: Omit<T, "id">, ctx: ToolRunContext) => Tool<T>;
   paint: (g: Graphics, instructions: Instruction[], config: T) => void;
   /** Canvas cursor for this tool: a CSS cursor keyword, or "ring" for a
-   *  pointer-following ring sized to the tool's brush radius. */
+   *  pointer-following ring sized to the brush's rendered width. */
   cursor?: string;
 }

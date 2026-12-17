@@ -7,9 +7,21 @@ export interface StrokePoint {
   p: number;
 }
 
-/** Pressure -> stroke width. Mouse reports 0.5, so a plain mouse gets a mid-width stroke. */
+/**
+ * Pressure -> stroke width, lerped from a 25% floor at zero pressure up to
+ * full width at full pressure. Mouse/touch record pressure 1 (see pressureFor),
+ * so they draw at the configured width; only the pen varies.
+ */
 export function widthFor(pressure: number, radius: number, minFactor = 0.25): number {
   return radius * (minFactor + (1 - minFactor) * pressure);
+}
+
+/**
+ * Pressure to record for a pointer event. Only the pen reports meaningful
+ * pressure; mouse and touch input draw at full size, matching modern paint apps.
+ */
+export function pressureFor(pointerType: string | undefined, pressure: number): number {
+  return pointerType === "pen" ? pressure : 1;
 }
 
 export function points(instructions: Instruction[]): StrokePoint[] {

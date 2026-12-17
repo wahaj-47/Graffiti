@@ -19,7 +19,12 @@ function Property(props: GPropertySpecifiers<Tool<any>, keyof Tool<any>>) {
 
   switch (type) {
     case "number":
-      return <NumberInput key={label} min={0} value={value} onChange={(e) => set(e.target.value)} />;
+      return (
+        <div key={label} className="flex flex-col gap-1">
+          <div className="text-xs text-zinc-400">{label}</div>
+          <NumberInput min={0} value={value} onChange={(e) => set(e.target.value)} />
+        </div>
+      );
 
     case "range":
       return (
@@ -40,7 +45,12 @@ function Property(props: GPropertySpecifiers<Tool<any>, keyof Tool<any>>) {
 
     // Shared-state writer: `setColor` updates the active tool (and the color new tools inherit).
     case "color":
-      return <Color key={label} value={value} onChange={(value) => setColor(value)} />;
+      return (
+        <div key={label} className="flex flex-col gap-1">
+          <div className="text-xs text-zinc-400">{label}</div>
+          <Color value={value} onChange={(value) => setColor(value)} />
+        </div>
+      );
 
     default:
       return null;

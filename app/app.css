@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "dockview-react/dist/styles/dockview.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -132,4 +133,28 @@
   select {
     @apply text-input py-1.5 px-2 focus:outline-none;
   }
+}
+
+/* dockview theme overrides — match the zinc/shadcn dark palette */
+.dockview-theme-dark {
+  --dv-group-view-background-color: #18181b;
+  --dv-tabs-and-actions-container-background-color: #09090b;
+  --dv-activegroup-visiblepanel-tab-background-color: #27272a;
+  --dv-activegroup-visiblepanel-tab-color: #e4e4e7;
+  --dv-activegroup-hiddenpanel-tab-background-color: #18181b;
+  --dv-activegroup-hiddenpanel-tab-color: #71717a;
+  --dv-inactivegroup-visiblepanel-tab-background-color: #09090b;
+  --dv-inactivegroup-visiblepanel-tab-color: #52525b;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: #18181b;
+  --dv-inactivegroup-hiddenpanel-tab-color: #52525b;
+  --dv-sash-color: #27272a;
+  --dv-active-sash-color: #3f3f46;
+  --dv-tab-divider-color: #27272a;
+  --dv-separator-border: #27272a;
+  --dv-context-menu-background-color: #27272a;
+  --dv-context-menu-color: #e4e4e7;
+  --dv-icon-hover-background-color: #3f3f46;
+  --dv-scrollbar-background-color: #27272a;
+  --dv-border-radius: 0px;
+  --dv-tab-border-radius: 0px;
 }

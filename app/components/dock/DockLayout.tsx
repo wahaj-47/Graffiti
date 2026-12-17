@@ -29,9 +29,14 @@ export function DockLayout() {
   const onReady = useCallback((event: DockviewReadyEvent) => {
     const { api } = event;
     const saved = loadLayout();
-    if (saved) {
-      api.fromJSON(saved);
-    } else {
+    try {
+      if (saved) {
+        api.fromJSON(saved);
+      } else {
+        addDefaultPanels(api);
+      }
+    } catch {
+      // Stored JSON parsed but failed shape validation — fall back to defaults.
       addDefaultPanels(api);
     }
     api.onDidLayoutChange(() => saveLayout(api));

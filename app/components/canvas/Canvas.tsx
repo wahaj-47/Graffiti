@@ -1,6 +1,11 @@
 import { Application } from "@pixi/react";
-import { Container, type ContainerChild, type FederatedPointerEvent } from "pixi.js";
-import { useRef } from "react";
+import {
+  Container,
+  type Application as PixiApplication,
+  type ContainerChild,
+  type FederatedPointerEvent,
+} from "pixi.js";
+import { useCallback, useEffect, useRef } from "react";
 import { useUndoManger } from "~/context/YContext";
 import { useKeyPress } from "~/hooks/useKeys";
 import { ViewportComponent as Viewport } from "~/components/viewport/Viewport";
@@ -18,6 +23,33 @@ export function Canvas({ width, height }: { width?: number; height?: number }) {
   const { setCursor } = usePresence();
 
   const lastCursor = useRef(0);
+
+  // @pixi/react 8 applies width/height only at app.init(); later renders assign
+  // inert properties, so panel resizes must be pushed imperatively. The bridge
+  // app/viewport references fill in asynchronously, so every callback that
+  // supplies one of them re-applies the current panel size.
+  const applyPanelSize = useCallback(
+    (w: number, h: number) => {
+      bridge.getApp()?.renderer?.resize(w, h);
+      viewportBridge.getViewport()?.resize(w, h);
+    },
+    [bridge, viewportBridge],
+  );
+
+  useEffect(() => {
+    if (!width || !height) return;
+    applyPanelSize(width, height);
+  }, [width, height, applyPanelSize]);
+
+  const handleAppInit = (application: PixiApplication) => {
+    bridge.setApp(application);
+    if (width && height) applyPanelSize(width, height);
+  };
+
+  const handleViewportRef = (instance: PixiViewport | null) => {
+    viewportBridge.setViewport(instance);
+    if (instance && width && height) applyPanelSize(width, height);
+  };
 
   const { tool } = useTool();
   const onPointerDown = (event: FederatedPointerEvent) => tool.onPointerDown(event);
@@ -54,9 +86,10 @@ export function Canvas({ width, height }: { width?: number; height?: number }) {
       width={width ?? 1280}
       height={height ?? 720}
       backgroundAlpha={0}
+      onInit={handleAppInit}
       ref={(instance) => bridge.setApp(instance?.getApplication() ?? null)}
     >
-      <Viewport ref={(instance) => viewportBridge.setViewport(instance ?? null)} drag pinch wheel decelerate onMovedEnd={onMovedEnd}>
+      <Viewport ref={handleViewportRef} drag pinch wheel decelerate onMovedEnd={onMovedEnd}>
         <Artboard
           ref={artboardRef}
           onPointerDown={onPointerDown}

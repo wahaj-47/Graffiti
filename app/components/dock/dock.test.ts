@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AddPanelOptions, DockviewApi, SerializedDockview } from "dockview-react";
-import { DEFAULT_PANELS, addDefaultPanels } from "./defaultPanels";
+import { DEFAULT_PANELS, TOOLS_PANEL_WIDTH, addDefaultPanels } from "./defaultPanels";
 import { LAYOUT_STORAGE_KEY, loadLayout, saveLayout } from "./persistence";
 
 function fakeApi() {
@@ -27,6 +27,12 @@ describe("addDefaultPanels", () => {
     expect(DEFAULT_PANELS[2].position).toEqual({ direction: "right" });
     expect(DEFAULT_PANELS[3].position).toEqual({ referencePanel: "properties", direction: "below" });
     expect(DEFAULT_PANELS[4].position).toEqual({ referencePanel: "layers", direction: "below" });
+  });
+
+  it("keeps the tools panel at icon width with a matching minimum", () => {
+    const tools = DEFAULT_PANELS.find((p) => p.id === "tools");
+    expect(tools?.initialWidth).toBe(TOOLS_PANEL_WIDTH);
+    expect(tools?.minimumWidth).toBe(TOOLS_PANEL_WIDTH);
   });
 });
 

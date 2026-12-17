@@ -70,7 +70,7 @@ export function TopBar() {
   };
 
   return (
-    <div className="absolute top-2 left-16 flex items-center gap-3 text-sm">
+    <div className="flex items-center gap-3 border-b border-zinc-800 bg-zinc-900 px-3 py-1.5 text-sm">
       {editing ? (
         <input
           className="bg-zinc-800 rounded px-2 py-1 outline-none"

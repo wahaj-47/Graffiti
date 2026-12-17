@@ -11,4 +11,5 @@ export const Eraser: ToolDefinition<EraserConfig> = {
   Icon: EraserIcon,
   Engine,
   paint,
+  cursor: "ring",
 };

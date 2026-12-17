@@ -12,4 +12,5 @@ export const PaintBrush: ToolDefinition<PaintBrushConfig> & { defaultColor: stri
   Icon: PaintbrushIcon,
   Engine,
   paint,
+  cursor: "ring",
 };

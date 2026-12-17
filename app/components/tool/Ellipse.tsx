@@ -11,4 +11,5 @@ export const Ellipse: ToolDefinition<EllipseConfig> = {
   Icon: CircleIcon,
   Engine,
   paint,
+  cursor: "crosshair",
 };

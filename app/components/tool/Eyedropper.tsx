@@ -11,4 +11,5 @@ export const Eyedropper: ToolDefinition<EyedropperConfig> = {
   Icon: PipetteIcon,
   Engine,
   paint,
+  cursor: "crosshair",
 };

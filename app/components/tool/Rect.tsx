@@ -11,4 +11,5 @@ export const Rect: ToolDefinition<RectConfig> = {
   Icon: SquareIcon,
   Engine,
   paint,
+  cursor: "crosshair",
 };

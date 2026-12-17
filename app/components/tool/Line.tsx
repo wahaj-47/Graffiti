@@ -11,4 +11,5 @@ export const Line: ToolDefinition<LineConfig> = {
   Icon: MinusIcon,
   Engine,
   paint,
+  cursor: "crosshair",
 };

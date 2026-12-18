@@ -4,6 +4,7 @@ import { Map as YMap } from "yjs";
 import { useYArray, useYMap } from "./YContext";
 import { useCanvasBridge } from "./CanvasBridgeContext";
 import { layerId, strokeKey, type LayerMeta, type StrokeRecord } from "~/engine/schema";
+import { inkMaskFromPixels } from "~/engine/brush/floodfill";
 
 export type LayerTextures = Map<string, RenderTexture>;
 
@@ -18,6 +19,7 @@ type LayersContextType = {
   reorderLayer: (id: string, delta: number) => void;
   setLayerProps: (id: string, props: Partial<Omit<LayerMeta, "id">>) => void;
   sampleColor: (x: number, y: number) => string | null;
+  readInkMask: (width: number, height: number) => Uint8Array | null;
 };
 
 const LayerContext = createContext<LayersContextType | null>(null);
@@ -106,6 +108,15 @@ export function LayerProvider({ children }: PropsWithChildren) {
         );
       }
       return null;
+    },
+    readInkMask: (width: number, height: number) => {
+      const app = bridge.getApp();
+      if (!app) return null;
+      const rt = textures.get(current);
+      if (!rt) return null;
+
+      const { pixels, width: sourceWidth, height: sourceHeight } = app.renderer.extract.pixels({ target: rt });
+      return inkMaskFromPixels(pixels, sourceWidth, sourceHeight, width, height);
     },
   };
 

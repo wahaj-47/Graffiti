@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeFillSpans, floodFill, rasterizeStrokes, type RasterStroke } from "./floodfill";
+import { computeFillSpans, floodFill, inkMaskFromPixels, rasterizeStrokes, type RasterStroke } from "./floodfill";
 import { widthFor } from "./geometry";
 import type { Instruction } from "~/engine/schema";
 
@@ -147,6 +147,31 @@ describe("floodFill", () => {
       expect(x0 + len).toBeLessThanOrEqual(W);
       expect(len).toBeGreaterThan(0);
     }
+  });
+
+  it("inkMaskFromPixels marks any non-transparent pixel as a barrier", () => {
+    const pixels = new Uint8ClampedArray(4 * 4); // 2x2 RGBA
+    pixels[3] = 255; // (0,0) opaque
+    pixels[7] = 1; // (1,0) faintly opaque
+    // (0,1) and (1,1) stay fully transparent
+
+    const mask = inkMaskFromPixels(pixels, 2, 2, 2, 2);
+
+    expect(Array.from(mask)).toEqual([1, 1, 0, 0]);
+  });
+
+  it("inkMaskFromPixels clamps a smaller buffer instead of reading past its end", () => {
+    // The texture can lag the artboard dims; the mask must stay fully allocated and
+    // treat unreadable cells as clear rather than throwing.
+    const pixels = new Uint8ClampedArray(4 * 4); // 2x2 RGBA
+    pixels[3] = 255;
+
+    const mask = inkMaskFromPixels(pixels, 2, 2, 4, 4);
+
+    expect(mask).toHaveLength(16);
+    expect(mask[0]).toBe(1);
+    expect(mask[15]).toBe(0);
+    expect(mask.reduce((a, b) => a + b, 0)).toBe(1);
   });
 
   it("floodFill works standalone on a hand-built mask", () => {

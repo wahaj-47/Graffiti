@@ -203,3 +203,34 @@ export function floodFill(mask: Uint8Array, width: number, height: number, seedX
 export function computeFillSpans(strokes: RasterStroke[], width: number, height: number, seedX: number, seedY: number): number[][] {
   return floodFill(rasterizeStrokes(strokes, width, height), width, height, seedX, seedY);
 }
+
+/**
+ * Builds a 0/1 ink barrier mask from RGBA pixel data: a cell is inked when its alpha is
+ * non-zero, so the barrier is exactly the extent of the visible ink — antialiased edges,
+ * stroke opacity and erase composites all land where the user actually sees them.
+ *
+ * `pixelsWidth`/`pixelsHeight` are the source buffer's dimensions, which can lag the
+ * requested `width`/`height` (a texture rebuilt a frame late after a canvas resize).
+ * Cells the buffer cannot cover are treated as clear rather than read out of bounds.
+ */
+export function inkMaskFromPixels(
+  pixels: Uint8ClampedArray | Uint8Array,
+  pixelsWidth: number,
+  pixelsHeight: number,
+  width: number,
+  height: number,
+): Uint8Array {
+  const mask = new Uint8Array(width * height);
+  const readableWidth = Math.min(pixelsWidth, width);
+  const readableHeight = Math.min(pixelsHeight, height);
+
+  for (let y = 0; y < readableHeight; y++) {
+    const srcRow = y * pixelsWidth;
+    const dstRow = y * width;
+    for (let x = 0; x < readableWidth; x++) {
+      if (pixels[srcRow + x * 4 + 3] !== 0) mask[dstRow + x] = 1;
+    }
+  }
+
+  return mask;
+}

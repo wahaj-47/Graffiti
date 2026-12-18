@@ -3,7 +3,7 @@ import { Tool } from "./Tool";
 import { GProperty } from "../decorators/GProperty";
 import type { ToolConfig } from "~/types";
 import { DEFAULT_HEIGHT, DEFAULT_WIDTH, strokeKey, type Instruction, type StrokeRecord } from "~/engine/schema";
-import { computeFillSpans, type RasterStroke } from "~/engine/brush/floodfill";
+import { computeFillSpans, floodFill, type RasterStroke } from "~/engine/brush/floodfill";
 
 export interface FillConfig extends ToolConfig {
   color: string;
@@ -53,23 +53,30 @@ export class Fill extends Tool<FillConfig> {
     const width = typeof meta.get("width") === "number" ? (meta.get("width") as number) : DEFAULT_WIDTH;
     const height = typeof meta.get("height") === "number" ? (meta.get("height") as number) : DEFAULT_HEIGHT;
 
-    // The active layer's committed strokes are the barrier the fill respects.
-    const strokes = this.doc.getMap<StrokeRecord>("strokes");
-    const layerId = this.ctx.getLayerId();
-    const records = Array.from(strokes.values())
-      .filter((record) => record && record.layerId === layerId && record.done)
-      .sort((a, b) => a.order - b.order);
-    const rasterStrokes: RasterStroke[] = records.map((record) => ({
-      config: record.config as { id?: string; radius?: number; erase?: boolean },
-      instructions: this.doc.getArray<Instruction>(strokeKey(record.id)).toArray(),
-    }));
-
-    const spans = computeFillSpans(rasterStrokes, width, height, x, y);
+    // Prefer the layer's rendered pixels: that barrier is exactly what the user sees,
+    // antialiasing and stroke opacity included, and reading it costs a fixed readback
+    // instead of re-stamping every stroke's geometry. Geometry is the headless fallback.
+    const mask = this.ctx.readInkMask?.(width, height) ?? null;
+    const spans = mask ? floodFill(mask, width, height, x, y) : computeFillSpans(this.layerStrokes(), width, height, x, y);
     if (spans.length === 0) return; // seed on ink or out of bounds: no-op
 
     this.beginTransaction();
     this.transact([{ a: "fill", spans }]);
     this.endTransaction();
+  }
+
+  /** The active layer's committed strokes, as raster inputs. Only reached on the
+   *  headless fallback path, where no renderer exists to read pixels from. */
+  private layerStrokes(): RasterStroke[] {
+    const strokes = this.doc.getMap<StrokeRecord>("strokes");
+    const layerId = this.ctx.getLayerId();
+    return Array.from(strokes.values())
+      .filter((record) => record && record.layerId === layerId && record.done)
+      .sort((a, b) => a.order - b.order)
+      .map((record) => ({
+        config: record.config as { id?: string; radius?: number; erase?: boolean },
+        instructions: this.doc.getArray<Instruction>(strokeKey(record.id)).toArray(),
+      }));
   }
 }
 

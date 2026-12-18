@@ -17,6 +17,13 @@ export interface ToolRunContext {
   nextOrder(): number;
   sampleColor(x: number, y: number): string | null;
   setColor(color: string): void;
+  /**
+   * The active layer's rendered pixels as a 0/1 ink barrier mask (1 = ink), or `null`
+   * when no renderer is available (headless tests, SSR, a not-yet-mounted canvas).
+   * Tools that need pixels must fall back to stroke geometry when this returns null;
+   * this keeps `app/engine/` free of Pixi and DOM imports.
+   */
+  readInkMask?(width: number, height: number): Uint8Array | null;
 }
 
 export interface ToolDefinition<T extends ToolConfig> {

@@ -45,6 +45,7 @@ export function ToolProvider({ children }: PropsWithChildren) {
       getLayerId: () => layersRef.current.activeLayerId,
       nextOrder: () => nextOrder(doc),
       sampleColor: (x, y) => layersRef.current.sampleColor(x, y),
+      readInkMask: (width, height) => layersRef.current.readInkMask(width, height),
       setColor: (next) => {
         setColor(next);
         const active = toolRef.current;

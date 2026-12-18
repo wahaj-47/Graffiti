@@ -15,6 +15,17 @@ const ctx: ToolRunContext = {
   setColor: () => {},
 };
 
+/** A ctx whose active-layer pixels are entirely clear (no ink anywhere). */
+function clearPixelCtx(width: number, height: number): ToolRunContext {
+  const mask = new Uint8Array(width * height);
+  return { ...ctx, readInkMask: () => mask };
+}
+
+/** A ctx with no renderer available, i.e. readInkMask reports "no pixels". */
+function noPixelCtx(): ToolRunContext {
+  return { ...ctx, readInkMask: () => null };
+}
+
 function ev(x: number, y: number) {
   return { target: {}, getLocalPosition: () => ({ x, y }) } as unknown as FederatedPointerEvent;
 }
@@ -184,6 +195,59 @@ describe("Fill tool", () => {
     const [inst] = doc.getArray<Instruction>(strokeKey(fills[0].id)).toArray();
     if (inst.a !== "fill") throw new Error("expected a fill instruction");
     expect(spanCovers(inst.spans, 50, 50)).toBe(true);
+  });
+
+  it("prefers the pixel-readback barrier over stroke geometry when a renderer is present", () => {
+    // Geometry says a closed rect walls off the interior; the pixels say the layer is
+    // completely clear. Fill must follow the pixels and flood the whole canvas.
+    const { doc } = setup();
+    const tool = new Fill(doc, { color: "#ff0000" }, clearPixelCtx(1920, 1080));
+
+    tool.onPointerDown(ev(50, 50));
+    tool.onPointerUp(ev(50, 50));
+
+    const fills = fillRecords(doc);
+    expect(fills).toHaveLength(1);
+    const [inst] = doc.getArray<Instruction>(strokeKey(fills[0].id)).toArray();
+    if (inst.a !== "fill") throw new Error("expected a fill instruction");
+    // One span per row, each covering the full artboard width.
+    expect(inst.spans).toHaveLength(1080);
+    expect(inst.spans[0]).toEqual([0, 0, 1920]);
+    expect(inst.spans[1079]).toEqual([1079, 0, 1920]);
+  });
+
+  it("respects an ink barrier that exists only in the pixels", () => {
+    // No strokes at all, but the readback mask walls off x >= 100. Fill must stop there.
+    const { doc } = setup();
+    const mask = new Uint8Array(1920 * 1080);
+    for (let y = 0; y < 1080; y++) for (let x = 100; x < 1920; x++) mask[y * 1920 + x] = 1;
+    const tool = new Fill(doc, { color: "#ff0000" }, { ...ctx, readInkMask: () => mask });
+
+    tool.onPointerDown(ev(50, 50));
+    tool.onPointerUp(ev(50, 50));
+
+    const fills = fillRecords(doc);
+    expect(fills).toHaveLength(1);
+    const [inst] = doc.getArray<Instruction>(strokeKey(fills[0].id)).toArray();
+    if (inst.a !== "fill") throw new Error("expected a fill instruction");
+    expect(spanCovers(inst.spans, 0, 500)).toBe(true);
+    expect(spanCovers(inst.spans, 99, 500)).toBe(true);
+    expect(spanCovers(inst.spans, 100, 500)).toBe(false);
+  });
+
+  it("falls back to stroke geometry when no renderer is available", () => {
+    // Headless/test environments have no WebGL; the geometry path must still work.
+    const { doc, rasterStrokes } = setup();
+    const tool = new Fill(doc, { color: "#ff0000" }, noPixelCtx());
+
+    tool.onPointerDown(ev(50, 50));
+    tool.onPointerUp(ev(50, 50));
+
+    const fills = fillRecords(doc);
+    expect(fills).toHaveLength(1);
+    const [inst] = doc.getArray<Instruction>(strokeKey(fills[0].id)).toArray();
+    if (inst.a !== "fill") throw new Error("expected a fill instruction");
+    expect(inst.spans).toEqual(computeFillSpans(rasterStrokes, 1920, 1080, 50, 50));
   });
 
   it("exposes a single Color property", () => {

@@ -104,7 +104,11 @@ function Brushes() {
   const apply = (preset: Preset) => {
     const definition = registry[preset.toolId as keyof typeof registry];
     if (!definition) return;
-    const Engine = definition.Engine as new (doc: Doc, config: Record<string, unknown>, ctx: ToolRunContext) => Tool<any>;
+    const Engine = definition.Engine as new (
+      doc: Doc,
+      config: Record<string, unknown>,
+      ctx: ToolRunContext,
+    ) => Tool<any>;
     setTool(new Engine(doc, preset.config, ctx));
     if (typeof preset.config.color === "string") {
       setColor(preset.config.color);
@@ -120,7 +124,18 @@ function Brushes() {
             key={brush.id}
             className="flex flex-col items-center gap-1 text-xs text-zinc-400 hover:text-white"
             onClick={() =>
-              setTool(new PaintBrushDef.Engine(doc, { ...resolveToolConfig(PaintBrushDef, color), radius: brush.radius, opacity: brush.opacity, smoothing: brush.smoothing }, ctx))
+              setTool(
+                new PaintBrushDef.Engine(
+                  doc,
+                  {
+                    ...resolveToolConfig(PaintBrushDef, color),
+                    radius: brush.radius,
+                    opacity: brush.opacity,
+                    smoothing: brush.smoothing,
+                  },
+                  ctx,
+                ),
+              )
             }
           >
             <Swatch radius={brush.radius} opacity={brush.opacity} color={color} />

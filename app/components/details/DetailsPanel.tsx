@@ -1,6 +1,9 @@
 import { useTool } from "~/context/ToolContext";
 import { useYDoc, useYMap } from "~/context/YContext";
 import { registry } from "~/components/tool";
+import { PaintBrush as PaintBrushDef } from "~/components/tool/PaintBrush";
+import { resolveToolConfig } from "~/context/toolConfig";
+import { BUILTIN_BRUSHES } from "~/engine/brushes/presets";
 import { layerId, type Preset } from "~/engine/schema";
 import type { ToolRunContext } from "~/types";
 import type { Doc } from "yjs";
@@ -67,16 +70,26 @@ export function DetailsPanel() {
         <Property key={index} {...property} />
       ))}
       <Separator></Separator>
-      <Presets></Presets>
+      <Brushes></Brushes>
     </div>
   );
 }
 
-/** Named tool configs shared through the Yjs `presets` map. */
-function Presets() {
+function Swatch({ radius, opacity, color }: { radius: number; opacity: number; color: string }) {
+  const size = Math.max(6, Math.min(24, Number(radius) || 10));
+  return (
+    <span
+      className="inline-block shrink-0 rounded-full"
+      style={{ width: size, height: size, backgroundColor: color, opacity }}
+    />
+  );
+}
+
+/** Built-in gallery plus user-saved configs shared through the Yjs `presets` map. */
+function Brushes() {
   const doc = useYDoc();
   const presets = useYMap<Preset>("presets", "deep");
-  const { tool, setTool, setColor, ctx } = useTool();
+  const { tool, setTool, setColor, color, ctx } = useTool();
   const [name, setName] = useState("");
 
   const save = () => {
@@ -100,9 +113,29 @@ function Presets() {
 
   return (
     <div className="space-y-1">
-      <h4 className="text-xs text-zinc-400">Presets</h4>
+      <h4 className="text-xs text-zinc-400">Brushes</h4>
+      <div className="flex flex-wrap gap-2">
+        {BUILTIN_BRUSHES.map((brush) => (
+          <button
+            key={brush.id}
+            className="flex flex-col items-center gap-1 text-xs text-zinc-400 hover:text-white"
+            onClick={() =>
+              setTool(new PaintBrushDef.Engine(doc, { ...resolveToolConfig(PaintBrushDef, color), ...brush }, ctx))
+            }
+          >
+            <Swatch radius={brush.radius} opacity={brush.opacity} color={color} />
+            {brush.name}
+          </button>
+        ))}
+      </div>
+      <Separator></Separator>
       {Array.from(presets.values()).map((preset) => (
         <div key={preset.id} className="flex items-center gap-2 text-xs">
+          <Swatch
+            radius={Number(preset.config.radius) || 10}
+            opacity={Number(preset.config.opacity) || 1}
+            color={String(preset.config.color ?? "#ffffff")}
+          />
           <button className="flex-1 text-left text-zinc-300 hover:text-white" onClick={() => apply(preset)}>
             {preset.name}
           </button>

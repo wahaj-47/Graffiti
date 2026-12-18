@@ -4,6 +4,8 @@ import { useViewport } from "~/context/ViewportContext";
 import { layerId, type Reference } from "~/engine/schema";
 
 const MAX_DIMENSION = 1200;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const MAX_SRC_CHARS = 400_000; // keeps each image small enough not to bloat the synced doc
 
 /** Reference images: data-URL images in the Yjs doc, draggable/resizable in world space. */
 export function ReferenceOverlay() {
@@ -18,21 +20,41 @@ export function ReferenceOverlay() {
   const scale = viewport?.scale.x ?? 1;
 
   const addImage = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const src = reader.result as string;
-      const image = new Image();
-      image.onload = () => {
-        const ratio = Math.min(MAX_DIMENSION / image.width, MAX_DIMENSION / image.height, 1);
-        const w = image.width * ratio;
-        const h = image.height * ratio;
-        references.push([
-          { id: layerId(), src, x: 100, y: 100, w, h, opacity: 0.5, visible: true },
-        ]);
-      };
-      image.src = src;
+    if (file.size > MAX_FILE_BYTES) {
+      console.warn(`Reference image ${file.name} is over ${MAX_FILE_BYTES / 1024 / 1024}MB; skipped`);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      // Downscale and JPEG-encode: raw data URLs bloat the synced Yjs doc and
+      // can push the persisted piece past MongoDB's 16MB document cap.
+      const ratio = Math.min(MAX_DIMENSION / image.width, MAX_DIMENSION / image.height, 1);
+      const w = Math.max(1, Math.round(image.width * ratio));
+      const h = Math.max(1, Math.round(image.height * ratio));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#ffffff"; // JPEG has no alpha; references sit on a white artboard
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(image, 0, 0, w, h);
+      }
+      URL.revokeObjectURL(url);
+      let quality = 0.8;
+      let src = canvas.toDataURL("image/jpeg", quality);
+      while (src.length > MAX_SRC_CHARS && quality > 0.4) {
+        quality -= 0.2;
+        src = canvas.toDataURL("image/jpeg", quality);
+      }
+      references.push([{ id: layerId(), src, x: 100, y: 100, w, h, opacity: 0.5, visible: true }]);
     };
-    reader.readAsDataURL(file);
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      console.warn(`Could not load reference image ${file.name}`);
+    };
+    image.src = url;
   };
 
   const update = (id: string, patch: Partial<Reference>) => {
@@ -41,10 +63,23 @@ export function ReferenceOverlay() {
     const index = references.toArray().findIndex((r) => r.id === id);
     if (index < 0) return;
     const current = references.toArray()[index];
-    // One transaction per update so a drag stroke is a single undo entry.
     doc.transact(() => {
       references.delete(index, 1);
       references.insert(index, [{ ...current, ...patch }]);
+    }, doc.clientID);
+  };
+
+  /** Apply a movement delta to the latest stored position (drag reads doc state, not a stale render closure). */
+  const moveById = (id: string, dx: number, dy: number) => {
+    const doc = references.doc;
+    if (!doc) return;
+    const entries = references.toArray();
+    const index = entries.findIndex((r) => r.id === id);
+    if (index < 0) return;
+    const current = entries[index];
+    doc.transact(() => {
+      references.delete(index, 1);
+      references.insert(index, [{ ...current, x: current.x + dx, y: current.y + dy }]);
     }, doc.clientID);
   };
 
@@ -88,12 +123,12 @@ export function ReferenceOverlay() {
               drag.current = { id: reference.id, dx: e.clientX, dy: e.clientY };
             }}
             onPointerMove={(e) => {
-              if (!drag.current || !viewport) return;
-              const { id, dx, dy } = drag.current;
+              const current = drag.current;
+              if (!current || !viewport) return;
               const world = viewport.toLocal({ x: e.clientX, y: e.clientY });
-              const prev = viewport.toLocal({ x: dx, y: dy });
-              update(id, { x: reference.x + (world.x - prev.x), y: reference.y + (world.y - prev.y) });
-              drag.current = { id, dx: e.clientX, dy: e.clientY };
+              const prev = viewport.toLocal({ x: current.dx, y: current.dy });
+              moveById(current.id, world.x - prev.x, world.y - prev.y);
+              drag.current = { id: current.id, dx: e.clientX, dy: e.clientY };
             }}
             onPointerUp={() => {
               drag.current = null;

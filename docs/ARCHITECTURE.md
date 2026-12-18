@@ -3,6 +3,12 @@
 Complete system design reference. Companion to `AGENTS.md` (quick facts) and `MAGMA-CLONE.md`
 (target product).
 
+> **⚠️ Partially outdated.** Sections 2 and 4 describe the pre-schema-v2 model (`history` /
+> `instructions` arrays) and stale details (the `useObserve` bugs, `<pixiLayer>`, the default
+> `hitArea` note) that no longer match the code. Schema v2 uses `meta` / `layers` / `layerOrder` /
+> `strokes` + `stroke:<id>` arrays — see `AGENTS.md` and `app/engine/schema.ts` for the current
+> model. The topology, persistence, hooks, and tool-system sections below are still accurate.
+
 ## 1. Topology
 
 ```
@@ -211,6 +217,7 @@ after `beginTransaction`.)
 
 ## 6. Testing / quality status
 
-- `npm run typecheck` is the only gate. Storybook (`.storybook/`, `vite-sb.config.ts`) and Vitest
-  browser mode (`@vitest/browser` + playwright shim in `vitest.shims.d.ts`) are configured;
-  `app/stories/` doesn't exist; no tests, no lint, no CI config.
+- `npm test` (Vitest, node environment) covers the engine core: schema migration, brush geometry,
+  flood fill, and every tool. `npm run typecheck` is the other gate. Storybook
+  (`.storybook/`, `vite-sb.config.ts`) and Vitest browser mode (`@vitest/browser` + playwright
+  shim in `vitest.shims.d.ts`) are configured; `app/stories/` doesn't exist; no lint, no CI config.

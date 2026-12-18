@@ -23,7 +23,7 @@ export function LayerPanel() {
           <div
             key={id}
             className={`flex items-center gap-1 text-sm rounded px-1 ${
-              id === activeLayerId ? "bg-zinc-700" : "hover:bg-zinc-750"
+              id === activeLayerId ? "bg-zinc-700" : "hover:bg-zinc-800"
             }`}
             onClick={() => setActiveLayerId(id)}
           >

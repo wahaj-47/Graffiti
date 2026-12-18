@@ -7,7 +7,8 @@ export function meta({}: Route.MetaArgs) {
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const formData = await request.formData();
-  const title = formData.get("title") as string;
+  const raw = formData.get("title");
+  const title = typeof raw === "string" ? raw.trim().slice(0, 200) : "";
 
   if (!title) {
     return { error: "Title is required" };
@@ -16,8 +17,9 @@ export async function action({ request, context }: ActionFunctionArgs) {
   try {
     const piece = await context.piece.create({ title });
     return redirect(`/piece/${piece._id}`);
-  } catch (error: any) {
-    return { error: error.message };
+  } catch (error) {
+    console.error("Failed to create piece", error);
+    return { error: "Could not create piece, try again" };
   }
 }
 

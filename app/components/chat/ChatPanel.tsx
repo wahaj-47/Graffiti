@@ -22,6 +22,8 @@ export function ChatPanel() {
         ts: Date.now(),
       },
     ]);
+    // Cap synced chat so long-lived pieces don't bloat the doc.
+    if (chat.length > 500) chat.delete(0, chat.length - 500);
     setText("");
   };
 

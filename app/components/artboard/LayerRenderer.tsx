@@ -1,9 +1,8 @@
 import { Container, RenderTexture, Sprite } from "pixi.js";
-import { extend } from "@pixi/react";
+import { extend, useApplication } from "@pixi/react";
 import { useEffect, useMemo, useRef } from "react";
-import { useYArray, useYDoc, useYMap } from "~/context/YContext";
+import { useYDoc, useYMap } from "~/context/YContext";
 import { useLayers } from "~/context/LayerContext";
-import { useCanvasBridge } from "~/context/CanvasBridgeContext";
 import { registry } from "~/components/tool";
 import { paintStroke, clearTexture } from "~/engine/brush/painter";
 import { strokeKey, type Instruction, type LayerMeta, type StrokeRecord } from "~/engine/schema";
@@ -16,7 +15,9 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
   const layers = useYMap<LayerMeta>("layers", "none");
   const meta = useYMap("meta", "deep"); // resize must re-render to rebuild textures
   const { textures } = useLayers();
-  const bridge = useCanvasBridge();
+  // Re-renders once the Pixi app finishes initializing, so strokes that load
+  // before the app is ready still get painted.
+  const { app } = useApplication();
 
   const layer = layers.get(layerId);
   const width = meta.get("width") ?? 1920;
@@ -32,8 +33,9 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
     return () => {
       textures.delete(layerId);
       rt.destroy(true);
+      scratch.destroy(true);
     };
-  }, [rt, layerId, textures]);
+  }, [rt, scratch, layerId, textures]);
 
   const strokes = useYMap<StrokeRecord>("strokes", "deep");
   // No memo: the YMap identity is stable, so a memo keyed on it is dead.
@@ -43,7 +45,6 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
     .sort((a, b) => a.order - b.order);
 
   useEffect(() => {
-    const app = bridge.getApp();
     if (!app) return;
 
     const ids = committed.map((record) => record.id);

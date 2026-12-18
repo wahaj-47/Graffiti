@@ -57,7 +57,8 @@ export function LayerProvider({ children }: PropsWithChildren) {
         for (const record of Array.from(strokes.values())) {
           if (record && record.layerId === id) {
             strokes.delete(record.id);
-            doc.getArray(strokeKey(record.id)).delete(0, 100000);
+            const geometry = doc.getArray(strokeKey(record.id));
+            geometry.delete(0, geometry.length);
           }
         }
         layers.delete(id);

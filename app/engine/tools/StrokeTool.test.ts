@@ -1,6 +1,6 @@
 import type { FederatedPointerEvent } from "pixi.js";
 import { Doc } from "yjs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Tool } from "./Tool";
 import { StrokeTool, type StrokeToolConfig } from "./StrokeTool";
 import { ensureSchema, strokeKey, type StrokeRecord } from "../schema";
@@ -64,7 +64,24 @@ describe("StrokeTool stroke lifecycle", () => {
     tool.onPointerOver(ev(0, 0));
     tool.onPointerDown(ev(0, 0));
     tool.onPointerMove(ev(10, 0));
+    tool.onPointerUp(ev(10, 0)); // moves are buffered; release flushes them
     expect(geom(doc, firstRecord(doc).id)[1]).toEqual({ a: "p", x: 10, y: 0, p: 1 });
+  });
+
+  it("buffers moves and pushes them on the throttle timer", () => {
+    vi.useFakeTimers();
+    try {
+      const { doc, tool } = setup(0);
+      tool.onPointerOver(ev(0, 0));
+      tool.onPointerDown(ev(0, 0));
+      tool.onPointerMove(ev(5, 0));
+      tool.onPointerMove(ev(10, 0));
+      expect(geom(doc, firstRecord(doc).id)).toHaveLength(1); // first point only
+      vi.advanceTimersByTime(50);
+      expect(geom(doc, firstRecord(doc).id)).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("skips moves whose smoothed step is below the distance threshold", () => {
@@ -98,6 +115,7 @@ describe("StrokeTool stroke lifecycle", () => {
     expect(geom(doc, firstRecord(doc).id)[0]).toEqual({ a: "p", x: 0, y: 0, p: 0.2 });
 
     tool.onPointerMove(ev(10, 0, 0.8, "pen"));
+    tool.onPointerUp(ev(10, 0, 0.8, "pen")); // release flushes buffered moves
     expect(geom(doc, firstRecord(doc).id)[1]).toEqual({ a: "p", x: 10, y: 0, p: 0.8 });
   });
 

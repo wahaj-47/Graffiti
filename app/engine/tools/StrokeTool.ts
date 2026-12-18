@@ -10,9 +10,15 @@ export interface StrokeToolConfig extends ToolConfig {
   smoothing: number;
 }
 
+const FLUSH_INTERVAL_MS = 30;
+
 /**
  * Freehand stroke lifecycle shared by every pen-like tool: begin a stroke on
  * pointer down, emit smoothed points on move, commit on release.
+ *
+ * Moves are buffered and flushed at most every {@link FLUSH_INTERVAL_MS} so a
+ * high-rate pointer doesn't turn every event into a Yjs transaction (and a
+ * server broadcast); the buffer is always flushed before a commit.
  *
  * Stabilizer: exponential smoothing toward the raw pointer,
  * `p = prev + (1 - s) * (target - prev)` with `s` from the Smoothing property.
@@ -21,6 +27,33 @@ export interface StrokeToolConfig extends ToolConfig {
  */
 export abstract class StrokeTool<T extends StrokeToolConfig> extends Tool<T> {
   private last: StrokePoint | null = null;
+  private pending: Instruction[] = [];
+  private flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private scheduleFlush(): void {
+    if (this.flushTimer !== null) return;
+    this.flushTimer = setTimeout(() => {
+      this.flushTimer = null;
+      this.flush();
+    }, FLUSH_INTERVAL_MS);
+  }
+
+  /** Push buffered points now. Runs on the throttle timer and before every commit. */
+  private flush(): void {
+    if (this.flushTimer !== null) {
+      clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+    }
+    if (this.pending.length === 0) return;
+    const batch = this.pending;
+    this.pending = [];
+    this.transact(batch);
+  }
+
+  protected endTransaction(): void {
+    this.flush();
+    super.endTransaction();
+  }
 
   protected beginStroke(e: FederatedPointerEvent): void {
     this.beginTransaction();
@@ -44,7 +77,8 @@ export abstract class StrokeTool<T extends StrokeToolConfig> extends Tool<T> {
     const last = this.last;
     if (!last) {
       this.last = { x: target.x, y: target.y, p };
-      this.transact([{ a: "p", x: target.x, y: target.y, p }]);
+      this.pending.push({ a: "p", x: target.x, y: target.y, p });
+      this.scheduleFlush();
       return;
     }
 
@@ -57,7 +91,8 @@ export abstract class StrokeTool<T extends StrokeToolConfig> extends Tool<T> {
     const y = last.y + (1 - s) * dy;
 
     this.last = { x, y, p };
-    this.transact([{ a: "p", x, y, p }]);
+    this.pending.push({ a: "p", x, y, p });
+    this.scheduleFlush();
   }
 
   onPointerUp(e: FederatedPointerEvent): void {

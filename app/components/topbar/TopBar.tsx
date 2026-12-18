@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { DownloadIcon, Maximize2Icon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { RenderTexture, Sprite } from "pixi.js";
-import { useMeta, useYArray, useYDoc, useYMap, useUndoManger } from "~/context/YContext";
+import { useMeta, useYArray, useYMap, useUndoManger } from "~/context/YContext";
 import { useLayers } from "~/context/LayerContext";
 import { useCanvasBridge } from "~/context/CanvasBridgeContext";
 import { usePresence } from "~/context/PresenceContext";
-import { registry } from "~/components/tool";
-import { strokeKey, type Instruction, type StrokeRecord } from "~/engine/schema";
 
 export function TopBar() {
   const meta = useMeta();
@@ -17,7 +15,6 @@ export function TopBar() {
   const undoManager = useUndoManger();
   const { textures } = useLayers();
   const bridge = useCanvasBridge();
-  const doc = useYDoc();
   const { users, identity } = usePresence();
 
   const [editing, setEditing] = useState(false);
@@ -42,7 +39,6 @@ export function TopBar() {
 
     const composite = RenderTexture.create({ width, height });
     const ids = Array.from(new Set(layerOrder.toArray()));
-    const records = Array.from(doc.getMap<StrokeRecord>("strokes").values());
 
     for (const id of ids) {
       const layer = layers.get(id);

@@ -1,7 +1,6 @@
 # Architecture — Graffiti
 
-Complete system design reference. Companion to `AGENTS.md` (quick facts) and `MAGMA-CLONE.md`
-(target product).
+Complete system design reference. Companion to `AGENTS.md` (quick facts).
 
 > **⚠️ Partially outdated.** Sections 2 and 4 describe the pre-schema-v2 model (`history` /
 > `instructions` arrays) and stale details (the `useObserve` bugs, `<pixiLayer>`, the default
@@ -181,7 +180,7 @@ after `beginTransaction`.)
   (assembles a `Service<Piece>` object, default-exports `piece`) → injected into React Router via
   `getLoadContext()` and used by the `_index` route action (`piece.create({ title })`).
 - Consequence: **document state = binary blob, not queryable**. Per-stroke or per-layer querying
-  (thumbnails, selective loading) requires changing this model — see MAGMA-CLONE.md.
+  (thumbnails, selective loading) requires changing this model.
 
 ## 4. Client data flow summary (one stroke, end to end)
 

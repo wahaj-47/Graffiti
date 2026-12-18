@@ -5,8 +5,7 @@ Collaborative drawing app. Current codebase ("Graffiti") is the foundation; the 
 app with layers, pressure-sensitive brushes, references, and multiplayer.
 
 Read `docs/ARCHITECTURE.md` for the full system design (Yjs data model, rendering pipeline, tool
-system) and `docs/MAGMA-CLONE.md` for the target feature set, gap analysis, and roadmap. **Read both
-before making non-trivial changes.**
+system). **Read it before making non-trivial changes.**
 
 ## Quick facts
 
@@ -88,7 +87,6 @@ app/types.ts              # ToolConfig / ToolDefinition contracts (engine ↔ UI
    - A `ToolDefinition` in `app/components/tool/` (id, name, defaultConfig, shortcut, Icon,
      Renderer, Engine), then register the Renderer in `Artboard.tsx`'s `registry` and add a
      `<ToolButton>` in `Toolbar.tsx`.
-   `details/MAGMA-CLONE.md` has a step-by-step.
 
 ## Conventions
 

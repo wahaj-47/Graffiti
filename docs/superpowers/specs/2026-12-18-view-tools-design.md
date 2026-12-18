@@ -105,7 +105,8 @@ proposal below in conversation; the rejected alternatives are recorded here.
   pattern, mirrors space-to-pan). The toolbar also exposes Rotate as a
   selectable tool (Magma: "Select your rotate tool or hold down R").
 - Shortcuts: `R` rotate, `H` flip, `N` Pixel Pencil — Magma's documented
-  defaults.
+  defaults. The Rect tool moves from `r` to `u` to free `r` for Rotate
+  (human decision).
 - Pixel grid: 1-world-unit cells; snap point centers to the nearest cell
   center; square stamp side = 2×radius (the radius knob stays the brush's;
   integer radii keep stamps grid-aligned).
@@ -136,12 +137,10 @@ item below.
   steps by 1 if `@GProperty` supports it. The suppression mechanism (getter
   override vs panel filter) is the builder's call.
 
-## Open (theirs)
+## Resolved (theirs)
 
-- **`R` collides with the Rect tool's existing shortcut** (`Rect.tsx:10`).
-  Magma parity wants Rotate = R; pressing `r` today selects Rect. Resolution
-  pending a human decision: which tool yields the key (or whether Rotate keeps
-  R and Rect moves).
+- **`R` collides with the Rect tool's existing shortcut** (`Rect.tsx:10`): the
+  human partner chose **Rotate takes `R`, Rect moves to `u`** (option (a)).
 
 ## Left to the builder
 

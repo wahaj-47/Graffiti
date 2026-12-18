@@ -22,6 +22,7 @@ hold R and drag to rotate the whole canvas), flip `H`, Pixel Pencil `N`.
   flipped record correct world geometry.
 - Pixel Pencil tool (`N`): square hard tip, stroke points snapped to a
   1-world-unit grid; strokes carry a `pixel: true` config flag.
+- No dead pointer zones at the screen corners while the view is rotated.
 - Engine stays free of React/DOM/Pixi imports; no Yjs doc-shape change; no new
   dependencies; no renderer recreation.
 
@@ -108,6 +109,39 @@ proposal below in conversation; the rejected alternatives are recorded here.
 - Pixel grid: 1-world-unit cells; snap point centers to the nearest cell
   center; square stamp side = 2×radius (the radius knob stays the brush's;
   integer radii keep stamps grid-aligned).
+
+## Builder-check resolutions (calls made here, minor pile)
+
+The design was reviewed by a fresh builder-check subagent before this revision;
+its three minor questions were settled here, its one theirs-question is the open
+item below.
+
+- **Rotated-view dead pointer zones** (verified in installed pixi-viewport
+  6.0.3: `update()` reassigns an axis-aligned `hitArea` every frame, so once
+  `rotation ≠ 0` the visible screen corners fall outside it): **fixed, not
+  accepted** — parity means Magma has no dead corners. When `rotation ≠ 0`,
+  the viewport's hitArea is enlarged to the axis-aligned bounding box of the
+  inverse-rotated screen rect; the rotation-apply path owns the recompute
+  (alongside the existing `onMovedEnd` hitArea sync).
+- **Tap-R vs hold-R** (one key, two behaviors): keydown records the previous
+  tool and enters rotate mode; on keyup after an actual rotate drag (pointer
+  moved past a small threshold), the previous tool is restored **only if the
+  active tool is still Rotate** (a tool clicked mid-hold wins, no clobber);
+  a bare tap leaves Rotate persistently selected (Magma parity: "select your
+  rotate tool or hold down R").
+- **PixelPencil exposed properties** (extends `Brush`, which auto-exposes
+  color/radius/opacity/smoothing): expose color + radius + opacity; **suppress
+  smoothing** — grid snapping plus smoothing reintroduces sub-cell jitter.
+  Integer radii are enforced engine-side (rounded at stroke start); the knob
+  steps by 1 if `@GProperty` supports it. The suppression mechanism (getter
+  override vs panel filter) is the builder's call.
+
+## Open (theirs)
+
+- **`R` collides with the Rect tool's existing shortcut** (`Rect.tsx:10`).
+  Magma parity wants Rotate = R; pressing `r` today selects Rect. Resolution
+  pending a human decision: which tool yields the key (or whether Rotate keeps
+  R and Rect moves).
 
 ## Left to the builder
 

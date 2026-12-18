@@ -38,7 +38,10 @@ export type Instruction =
   | { a: "p"; x: number; y: number; p: number }
   | { a: "line"; x1: number; y1: number; x2: number; y2: number }
   | { a: "rect"; x: number; y: number; w: number; h: number }
-  | { a: "ellipse"; x: number; y: number; w: number; h: number };
+  | { a: "ellipse"; x: number; y: number; w: number; h: number }
+  /** Paint bucket region: `[y, xStart, xLength]` runs of filled 1px cells,
+   *  row-major, non-overlapping, clipped to the artboard. */
+  | { a: "fill"; spans: number[][] };
 
 export interface Reference {
   id: string;

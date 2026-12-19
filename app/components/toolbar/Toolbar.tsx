@@ -1,6 +1,6 @@
 import { useKeyPress } from "~/hooks/useKeys";
 import type { ToolConfig, ToolDefinition } from "~/types";
-import { PaintBrush, Eraser, Line, Rect, Ellipse, Eyedropper, Fill } from "../tool";
+import { PaintBrush, PixelPencil, Eraser, Line, Rect, Ellipse, Eyedropper, Fill } from "../tool";
 import { Toggle } from "../ui/toggle";
 import { useTool } from "~/context/ToolContext";
 
@@ -13,6 +13,7 @@ export function Toolbar() {
       <ToolButton tool={Line}></ToolButton>
       <ToolButton tool={Rect}></ToolButton>
       <ToolButton tool={Ellipse}></ToolButton>
+      <ToolButton tool={PixelPencil}></ToolButton>
       <ToolButton tool={Eyedropper}></ToolButton>
     </div>
   );

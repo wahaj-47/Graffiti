@@ -1,6 +1,7 @@
 import { Application } from "@pixi/react";
 import {
   Container,
+  Rectangle,
   type Application as PixiApplication,
   type ContainerChild,
   type FederatedPointerEvent,
@@ -11,6 +12,10 @@ import { useKeyPress } from "~/hooks/useKeys";
 import { ViewportComponent as Viewport } from "~/components/viewport/Viewport";
 import { ArtboardComponent as Artboard } from "~/components/artboard/Artboard";
 import type { Viewport as PixiViewport } from "~/engine/core/Viewport";
+import { RotateTool } from "~/engine/tools/RotateTool";
+import type { Tool } from "~/engine/tools/Tool";
+import { Rotate } from "~/components/tool";
+import { boundingBox, mirroredRect, pivotPosition } from "~/engine/core/transforms";
 import { useTool } from "~/context/ToolContext";
 import { usePresence } from "~/context/PresenceContext";
 import { useCanvasBridge } from "~/context/CanvasBridgeContext";
@@ -51,7 +56,59 @@ export function Canvas({ width, height }: { width?: number; height?: number }) {
     if (instance && width && height) applyPanelSize(width, height);
   };
 
-  const { tool } = useTool();
+  // Pointer events must reach every visible screen corner: keep the artboard's hitArea
+  // covering the viewport while rotated or flipped. forceHitArea is pixi-viewport's
+  // sanctioned permanent override; passing null restores the default world-bounds hitArea.
+  const syncArtboardHitArea = useCallback(() => {
+    const vp = viewportBridge.getViewport();
+    const artboard = artboardRef.current;
+    if (!vp || !artboard) return;
+    const app = bridge.getApp();
+    const w = app?.screen.width ?? 1280;
+    const h = app?.screen.height ?? 720;
+    let coverage: Rectangle;
+    if (Math.abs(vp.rotation % (2 * Math.PI)) < 1e-6) {
+      vp.forceHitArea = null;
+      coverage = vp.hitArea as Rectangle;
+    } else {
+      const bbox = boundingBox([
+        vp.toLocal({ x: 0, y: 0 }),
+        vp.toLocal({ x: w, y: 0 }),
+        vp.toLocal({ x: 0, y: h }),
+        vp.toLocal({ x: w, y: h }),
+      ]);
+      coverage = new Rectangle(bbox.x, bbox.y, bbox.width, bbox.height);
+      vp.forceHitArea = coverage;
+    }
+    const mirrored = mirroredRect(coverage, artboard.scale.x < 0);
+    artboard.hitArea = new Rectangle(mirrored.x, mirrored.y, mirrored.width, mirrored.height);
+  }, [bridge, viewportBridge]);
+
+  const { tool, setTool, selectTool, ctx } = useTool();
+
+  useEffect(() => {
+    ctx.view = {
+      getRotation: () => viewportBridge.getViewport()?.rotation ?? 0,
+      getCenter: () => {
+        const app = bridge.getApp();
+        return { x: (app?.screen.width ?? 1280) / 2, y: (app?.screen.height ?? 720) / 2 };
+      },
+      setRotation: (radians) => {
+        const vp = viewportBridge.getViewport();
+        const app = bridge.getApp();
+        if (!vp || !app) return;
+        const center = { x: app.screen.width / 2, y: app.screen.height / 2 };
+        const pos = pivotPosition(center, vp.scale.x, vp.toLocal(center), radians);
+        vp.rotation = radians;
+        vp.x = pos.x;
+        vp.y = pos.y;
+        syncArtboardHitArea();
+      },
+    };
+    return () => {
+      ctx.view = undefined;
+    };
+  }, [ctx]);
   const onPointerDown = (event: FederatedPointerEvent) => tool.onPointerDown(event);
   const onPointerUp = (event: FederatedPointerEvent) => tool.onPointerUp(event);
   const onPointerUpOutside = (event: FederatedPointerEvent) => tool.onPointerUpOutside(event);
@@ -73,13 +130,37 @@ export function Canvas({ width, height }: { width?: number; height?: number }) {
 
   const onMovedEnd = (viewport: PixiViewport) => {
     viewportBridge.setViewport(viewport);
-    if (!artboardRef.current) return;
-    artboardRef.current.hitArea = viewport.hitArea;
+    const artboard = artboardRef.current;
+    if (!artboard) return;
+    const mirrored = mirroredRect(viewport.hitArea as Rectangle, artboard.scale.x < 0);
+    artboard.hitArea = new Rectangle(mirrored.x, mirrored.y, mirrored.width, mirrored.height);
   };
 
   const undoManager = useUndoManger();
   useKeyPress(["ctrl+z"], () => undoManager.undo());
   useKeyPress(["ctrl+shift+z"], () => undoManager.redo());
+
+  const prevToolRef = useRef<Tool<any> | null>(null);
+  useKeyPress(
+    ["r"],
+    () => {
+      // Key auto-repeat and the Toolbar's own "r" binding re-fire this handler;
+      // only the first press records the tool to restore on keyup.
+      if (tool.id === "rotate-tool") return;
+      RotateTool.dragged = false;
+      prevToolRef.current = tool;
+      selectTool(Rotate);
+    },
+    () => {
+      if (RotateTool.dragged && tool.id === "rotate-tool") setTool(prevToolRef.current!);
+    },
+  );
+  useKeyPress(["h"], () => {
+    const artboard = artboardRef.current;
+    if (!artboard) return;
+    artboard.scale.x *= -1;
+    syncArtboardHitArea();
+  });
 
   return (
     <Application

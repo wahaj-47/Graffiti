@@ -143,11 +143,17 @@ export function Canvas({ width, height }: { width?: number; height?: number }) {
   const prevToolRef = useRef<Tool<any> | null>(null);
   useKeyPress(
     ["r"],
-    () => {
-      // Reset on every press (incl. auto-repeat) so guard-path keyups can't restore a stale
-      // drag; only the first press records the tool to restore on keyup.
+    (event) => {
+      // Auto-repeat returns early: the first press owns the session — it resets the drag
+      // flag and records the tool to restore on keyup. A fresh press while Rotate is
+      // already active clears prevToolRef so keyup never restores a stale tool.
+      if (event.repeat) return; // auto-repeat: the first press owns this session
       RotateTool.dragged = false;
-      if (tool.id === "rotate-tool") return;
+      if (tool.id === "rotate-tool") {
+        // Rotate already active (e.g. Toolbar tap) — nothing to restore to.
+        prevToolRef.current = null;
+        return;
+      }
       prevToolRef.current = tool;
       selectTool(Rotate);
     },

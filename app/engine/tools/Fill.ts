@@ -53,11 +53,14 @@ export class Fill extends Tool<FillConfig> {
     const width = typeof meta.get("width") === "number" ? (meta.get("width") as number) : DEFAULT_WIDTH;
     const height = typeof meta.get("height") === "number" ? (meta.get("height") as number) : DEFAULT_HEIGHT;
 
-    // Prefer the layer's rendered pixels: that barrier is exactly what the user sees,
-    // antialiasing and stroke opacity included, and reading it costs a fixed readback
-    // instead of re-stamping every stroke's geometry. Geometry is the headless fallback.
+    // The barrier is the active layer's rendered pixels — intended: fill considers only
+    // the layer being filled. Antialiasing and stroke opacity are included, and reading
+    // costs a fixed readback instead of re-stamping every stroke's geometry. Geometry
+    // is the headless fallback.
     const mask = this.ctx.readInkMask?.(width, height) ?? null;
-    const spans = mask ? floodFill(mask, width, height, x, y) : computeFillSpans(this.layerStrokes(), width, height, x, y);
+    const spans = mask
+      ? floodFill(mask, width, height, x, y)
+      : computeFillSpans(this.layerStrokes(), width, height, x, y);
     if (spans.length === 0) return; // seed on ink or out of bounds: no-op
 
     this.beginTransaction();

@@ -57,7 +57,7 @@ describe("PixelPencil", () => {
   it("radius setter rounds to integers (engine-side enforcement)", () => {
     const { tool } = setup();
     tool.radius = 4.7;
-    expect(tool.getConfig().radius).toBe(4);
+    expect(tool.getConfig().radius).toBe(5);
     tool.radius = 2.2;
     expect(tool.getConfig().radius).toBe(2);
   });

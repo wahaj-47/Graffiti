@@ -38,8 +38,7 @@ export class PixelPencil extends StrokeTool<PixelPencilConfig> {
   }
 
   set radius(value: number) {
-    // Floor, not round: the pinned test requires 4.7 -> 4.
-    this.config.radius = Math.floor(value);
+    this.config.radius = Math.round(value);
     this.broadcast();
   }
 

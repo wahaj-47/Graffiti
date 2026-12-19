@@ -1,4 +1,12 @@
-import { createContext, useContext, useRef, useState, type Dispatch, type PropsWithChildren, type SetStateAction } from "react";
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  type Dispatch,
+  type PropsWithChildren,
+  type SetStateAction,
+} from "react";
 import { RenderTexture } from "pixi.js";
 import { Map as YMap } from "yjs";
 import { useYArray, useYMap } from "./YContext";
@@ -24,6 +32,8 @@ type LayersContextType = {
 
 const LayerContext = createContext<LayersContextType | null>(null);
 
+export const MAX_LAYERS = 60; // Magma parity: free canvases cap at 60 layers
+
 export function LayerProvider({ children }: PropsWithChildren) {
   const layers = useYMap<LayerMeta>("layers", "deep");
   const layerOrder = useYArray<string>("layerOrder", "deep");
@@ -34,7 +44,7 @@ export function LayerProvider({ children }: PropsWithChildren) {
   const [activeLayerId, setActiveLayerId] = useState<string>("base");
   const textures = useRef<LayerTextures>(new Map()).current;
 
-  const current = ids.includes(activeLayerId) ? activeLayerId : ids[ids.length - 1] ?? "base";
+  const current = ids.includes(activeLayerId) ? activeLayerId : (ids[ids.length - 1] ?? "base");
 
   const value: LayersContextType = {
     layers,
@@ -43,6 +53,7 @@ export function LayerProvider({ children }: PropsWithChildren) {
     setActiveLayerId: setActiveLayerId,
     textures,
     addLayer: () => {
+      if (layerOrder.length >= MAX_LAYERS) return;
       const id = layerId();
       const count = layers.size;
       layers.set(id, { id, name: `Layer ${count + 1}`, visible: true, opacity: 1 });
@@ -103,9 +114,7 @@ export function LayerProvider({ children }: PropsWithChildren) {
 
         return (
           "#" +
-          [pixels[index], pixels[index + 1], pixels[index + 2]]
-            .map((v) => v.toString(16).padStart(2, "0"))
-            .join("")
+          [pixels[index], pixels[index + 1], pixels[index + 2]].map((v) => v.toString(16).padStart(2, "0")).join("")
         );
       }
       return null;

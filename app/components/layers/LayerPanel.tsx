@@ -1,16 +1,23 @@
 import { EyeIcon, EyeOffIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { useLayers } from "~/context/LayerContext";
+import { MAX_LAYERS, useLayers } from "~/context/LayerContext";
 
 export function LayerPanel() {
   const { layerOrder, layers, activeLayerId, setActiveLayerId, addLayer, removeLayer, reorderLayer, setLayerProps } =
     useLayers();
 
   const topToBottom = [...layerOrder].reverse();
+  const atLimit = layerOrder.length >= MAX_LAYERS;
 
   return (
     <div className="space-y-2 p-3">
       <div className="flex justify-end">
-        <button className="text-zinc-400 hover:text-white" onClick={addLayer} title="Add layer" aria-label="Add layer">
+        <button
+          className="text-zinc-400 hover:text-white disabled:opacity-40 disabled:hover:text-zinc-400"
+          disabled={atLimit}
+          onClick={addLayer}
+          title={atLimit ? `Layer limit (${MAX_LAYERS}) reached` : "Add layer"}
+          aria-label="Add layer"
+        >
           <PlusIcon size={16} />
         </button>
       </div>

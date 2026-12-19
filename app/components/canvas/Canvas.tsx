@@ -130,10 +130,7 @@ export function Canvas({ width, height }: { width?: number; height?: number }) {
 
   const onMovedEnd = (viewport: PixiViewport) => {
     viewportBridge.setViewport(viewport);
-    const artboard = artboardRef.current;
-    if (!artboard) return;
-    const mirrored = mirroredRect(viewport.hitArea as Rectangle, artboard.scale.x < 0);
-    artboard.hitArea = new Rectangle(mirrored.x, mirrored.y, mirrored.width, mirrored.height);
+    syncArtboardHitArea();
   };
 
   const undoManager = useUndoManger();

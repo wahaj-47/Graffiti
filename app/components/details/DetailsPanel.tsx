@@ -25,7 +25,14 @@ function Property(props: GPropertySpecifiers<Tool<any>, keyof Tool<any>>) {
       return (
         <div key={label} className="flex flex-col gap-1">
           <div className="text-xs text-zinc-400">{label}</div>
-          <NumberInput min={0} value={value} onChange={(e) => set(e.target.value)} />
+          <NumberInput
+            min={0}
+            value={value}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              if (!Number.isNaN(n)) set(Math.max(0, n));
+            }}
+          />
         </div>
       );
 

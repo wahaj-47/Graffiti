@@ -40,6 +40,7 @@ function ToolButton<T extends ToolConfig>({ tool }: ToolButtonProps<T>) {
       pressed={tool.id == activeTool.id}
       onPressedChange={onPressed}
       value={tool.id}
+      title={`${tool.name} (${tool.shortcut.toUpperCase()})`}
       aria-label={`Toggle ${tool.name} tool`}
       className="m-1 text-muted data-[state=on]:text-primary"
     >

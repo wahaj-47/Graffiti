@@ -19,4 +19,6 @@ COPY ./package.json package-lock.json server.js /app/
 COPY --from=production-dependencies-env /app/node_modules /app/node_modules
 COPY --from=build-env /app/build /app/build
 WORKDIR /app
-CMD ["npm", "run", "start"]
+# node as PID 1 so SIGTERM reaches the server; npm swallows it and Render's grace
+# window elapses, killing debounced-but-unstored Yjs writes.
+CMD ["node", "server.js"]

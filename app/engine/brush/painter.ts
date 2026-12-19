@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite } from "pixi.js";
+import { Container, Graphics, RenderTexture, Sprite } from "pixi.js";
 import type { Instruction, StrokeRecord } from "~/engine/schema";
 
 export type PaintFn = (g: Graphics, instructions: Instruction[], config: any) => void;
@@ -11,6 +11,18 @@ const scratchContainer = new Container();
 scratchContainer.addChild(scratchGraphics);
 const compositeSprite = new Sprite();
 
+let scratchTexture: RenderTexture | null = null;
+
+/** One shared intermediate RT: paintStroke renders into it sequentially, so a
+ *  per-layer copy would just duplicate VRAM (~8MB at the default canvas size). */
+function getScratch(target: { width: number; height: number }): RenderTexture {
+  if (!scratchTexture || scratchTexture.width !== target.width || scratchTexture.height !== target.height) {
+    scratchTexture?.destroy(true);
+    scratchTexture = RenderTexture.create({ width: target.width, height: target.height });
+  }
+  return scratchTexture;
+}
+
 /**
  * Commits one stroke onto a layer's RenderTexture.
  *
@@ -22,12 +34,12 @@ const compositeSprite = new Sprite();
 export function paintStroke(
   renderer: { render: RenderFn },
   target: { width: number; height: number },
-  scratch: { width: number; height: number },
   record: StrokeRecord,
   instructions: Instruction[],
   paint: PaintFn,
 ): void {
   const config = record.config as { erase?: boolean; opacity?: number };
+  const scratch = getScratch(target);
 
   scratchGraphics.clear();
   paint(scratchGraphics, instructions, record.config);
@@ -52,9 +64,6 @@ export function paintStroke(
 }
 
 /** Clears a layer texture (used when a stroke is removed and the layer must be rebuilt). */
-export function clearTexture(
-  renderer: { render: RenderFn },
-  target: { width: number; height: number },
-): void {
+export function clearTexture(renderer: { render: RenderFn }, target: { width: number; height: number }): void {
   renderer.render({ container: scratchContainer, target, clear: true });
 }

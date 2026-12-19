@@ -24,7 +24,6 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
   const height = meta.get("height") ?? 1080;
 
   const rt = useMemo(() => RenderTexture.create({ width, height }), [width, height]);
-  const scratch = useMemo(() => RenderTexture.create({ width, height }), [width, height]);
   const painted = useRef<string[]>([]);
 
   useEffect(() => {
@@ -33,9 +32,8 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
     return () => {
       textures.delete(layerId);
       rt.destroy(true);
-      scratch.destroy(true);
     };
-  }, [rt, scratch, layerId, textures]);
+  }, [rt, layerId, textures]);
 
   const strokes = useYMap<StrokeRecord>("strokes", "deep");
   // No memo: the YMap identity is stable, so a memo keyed on it is dead.
@@ -57,12 +55,14 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
       painted.current = [];
     }
 
-    for (const record of committed) {
-      if (painted.current.includes(record.id)) continue;
+    // painted.current is always a prefix of committed (strokes are append-only),
+    // so start at the cursor instead of re-scanning every painted id per record.
+    for (let i = painted.current.length; i < committed.length; i++) {
+      const record = committed[i];
       const definition = registry[record.config.id as keyof typeof registry];
       if (!definition) continue;
       const instructions = doc.getArray<Instruction>(strokeKey(record.id)).toArray();
-      paintStroke(app.renderer, rt, scratch, record, instructions, definition.paint);
+      paintStroke(app.renderer, rt, record, instructions, definition.paint);
       painted.current.push(record.id);
     }
   });

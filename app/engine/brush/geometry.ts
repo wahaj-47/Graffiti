@@ -92,7 +92,8 @@ export function paintPixels(g: Graphics, pts: StrokePoint[], radius: number, col
   for (let i = 1; i < pts.length; i++) {
     const [px, py] = snap(pts[i - 1].x, pts[i - 1].y);
     const [bx, by] = snap(pts[i].x, pts[i].y);
-    const steps = Math.max(1, Math.ceil(Math.hypot(bx - px, by - py) / 0.5));
+    // cap bounds one-event work at extreme zoom-out; gaps only past dist > cap * 2 * radius
+    const steps = Math.min(100_000, Math.max(1, Math.ceil(Math.hypot(bx - px, by - py) / 0.5)));
     for (let s = 1; s <= steps; s++) {
       const t = s / steps;
       const [cx, cy] = snap(px + (bx - px) * t, py + (by - py) * t);

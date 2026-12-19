@@ -11,7 +11,7 @@ export interface PixelPencilConfig extends StrokeToolConfig {
 }
 
 export function paint(g: Graphics, instructions: Instruction[], config: PixelPencilConfig): void {
-  paintPixels(g, points(instructions), config.radius, String(config.color));
+  paintPixels(g, points(instructions), config.radius, config.color);
 }
 
 /**

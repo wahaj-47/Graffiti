@@ -11,7 +11,7 @@ export function paint(g: Graphics, instructions: Instruction[], config: LineConf
     if (i.a !== "line") continue;
     g.moveTo(i.x1, i.y1);
     g.lineTo(i.x2, i.y2);
-    g.stroke({ width: config.radius, color: String(config.color), alpha: config.opacity, cap: "round", join: "round" });
+    g.stroke({ width: config.radius, color: config.color, alpha: config.opacity, cap: "round", join: "round" });
   }
 }
 

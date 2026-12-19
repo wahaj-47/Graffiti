@@ -10,7 +10,7 @@ export function paint(g: Graphics, instructions: Instruction[], config: RectConf
   for (const i of instructions) {
     if (i.a !== "rect") continue;
     g.rect(i.x, i.y, i.w, i.h);
-    g.stroke({ width: config.radius, color: String(config.color), alpha: config.opacity, join: "round" });
+    g.stroke({ width: config.radius, color: config.color, alpha: config.opacity, join: "round" });
   }
 }
 

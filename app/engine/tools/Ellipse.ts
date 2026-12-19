@@ -10,7 +10,7 @@ export function paint(g: Graphics, instructions: Instruction[], config: EllipseC
   for (const i of instructions) {
     if (i.a !== "ellipse") continue;
     g.ellipse(i.x + i.w / 2, i.y + i.h / 2, i.w / 2, i.h / 2);
-    g.stroke({ width: config.radius, color: String(config.color), alpha: config.opacity });
+    g.stroke({ width: config.radius, color: config.color, alpha: config.opacity });
   }
 }
 

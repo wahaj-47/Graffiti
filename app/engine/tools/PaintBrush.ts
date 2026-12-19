@@ -8,7 +8,7 @@ export interface PaintBrushConfig extends BrushConfig {
 }
 
 export function paint(g: Graphics, instructions: Instruction[], config: PaintBrushConfig): void {
-  paintPoints(g, points(instructions), config.radius, String(config.color));
+  paintPoints(g, points(instructions), config.radius, config.color);
 }
 
 export class PaintBrush extends Brush<PaintBrushConfig> {

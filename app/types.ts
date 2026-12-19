@@ -11,6 +11,13 @@ export interface ToolConfig {
   id: string;
 }
 
+/** View-only (never synced, never undoable) controls a tool may need from the canvas. */
+export interface ViewHooks {
+  getRotation(): number;
+  setRotation(radians: number): void;
+  getCenter(): { x: number; y: number };
+}
+
 /** Services the engine needs from the app: active layer, stroke ordering, pixel sampling. */
 export interface ToolRunContext {
   getLayerId(): string;
@@ -24,6 +31,11 @@ export interface ToolRunContext {
    * this keeps `app/engine/` free of Pixi and DOM imports.
    */
   readInkMask?(width: number, height: number): Uint8Array | null;
+  /**
+   * Viewport controls, set by the canvas after mount; absent headless/SSR.
+   * Tools that need them must no-op when missing.
+   */
+  view?: ViewHooks;
 }
 
 export interface ToolDefinition<T extends ToolConfig> {

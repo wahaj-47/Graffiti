@@ -7,7 +7,7 @@ export const Rect: ToolDefinition<RectConfig> = {
   id: "rect-tool",
   name: "Rectangle",
   defaultConfig: { color: "#ffffff", radius: 4, opacity: 1 },
-  shortcut: "r",
+  shortcut: "u",
   Icon: SquareIcon,
   Engine,
   paint,

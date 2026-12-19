@@ -7,7 +7,6 @@ import type { Instruction } from "~/engine/schema";
 export interface PixelPencilConfig extends StrokeToolConfig {
   readonly id: "pixel-pencil";
   color: string;
-  readonly pixel: true;
 }
 
 export function paint(g: Graphics, instructions: Instruction[], config: PixelPencilConfig): void {

@@ -34,23 +34,18 @@ function geom(doc: Doc, id: string) {
 function setup(overrides: Partial<PixelPencilConfig> = {}) {
   const doc = new Doc();
   ensureSchema(doc);
-  const tool = new PixelPencil(
-    doc,
-    { color: "#ff0000", radius: 4, opacity: 1, smoothing: 0, pixel: true, ...overrides },
-    ctx,
-  );
+  const tool = new PixelPencil(doc, { color: "#ff0000", radius: 4, opacity: 1, smoothing: 0, ...overrides }, ctx);
   return { doc, tool };
 }
 
 describe("PixelPencil", () => {
-  it("flows config into the stroke record, carrying the pixel flag", () => {
+  it("flows config into the stroke record", () => {
     const { doc, tool } = setup();
     tool.onPointerOver(ev(0, 0));
     tool.onPointerDown(ev(0, 0));
 
     const rec = firstRecord(doc);
     expect(rec.config.id).toBe("pixel-pencil");
-    expect(rec.config.pixel).toBe(true);
     expect(rec.config.color).toBe("#ff0000");
   });
 

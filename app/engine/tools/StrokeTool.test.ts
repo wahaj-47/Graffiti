@@ -18,7 +18,14 @@ const ctx: ToolRunContext = {
 };
 
 function ev(x: number, y: number, pressure = 0.5, pointerType?: string) {
-  return { global: { x, y }, target: {}, pressure, pointerType, shiftKey: false, getLocalPosition: () => ({ x, y }) } as unknown as FederatedPointerEvent;
+  return {
+    global: { x, y },
+    target: {},
+    pressure,
+    pointerType,
+    shiftKey: false,
+    getLocalPosition: () => ({ x, y }),
+  } as unknown as FederatedPointerEvent;
 }
 
 function setup(smoothing: number) {
@@ -124,6 +131,16 @@ describe("StrokeTool stroke lifecycle", () => {
     tool.onPointerOver(ev(0, 0, 0, "mouse"));
     tool.onPointerDown(ev(0, 0, 0, "mouse"));
     expect(geom(doc, firstRecord(doc).id)[0]).toEqual({ a: "p", x: 0, y: 0, p: 1 });
+  });
+
+  it("stores a config snapshot so later slider edits can't rewrite past strokes", () => {
+    const { doc, tool } = setup(0);
+    tool.onPointerOver(ev(0, 0));
+    tool.onPointerDown(ev(0, 0));
+    const rec = firstRecord(doc);
+    tool.setConfig({ ...tool.getConfig(), radius: 99 });
+    expect(rec.config.radius).toBe(4);
+    expect(rec.config).not.toBe(tool.getConfig());
   });
 
   it("endTransaction on a completed stroke does not re-commit", () => {

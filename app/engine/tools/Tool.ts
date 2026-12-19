@@ -54,7 +54,9 @@ export abstract class Tool<T extends ToolConfig> {
       layerId: this.ctx.getLayerId(),
       order: this.ctx.nextOrder(),
       done: false,
-      config: this.getConfig() as Record<string, unknown>,
+      // Snapshot, not a reference: Yjs stores plain objects by reference, so aliasing the
+      // live tool config would let slider edits retroactively rewrite every past stroke.
+      config: { ...this.getConfig() } as Record<string, unknown>,
     };
 
     this.doc.transact(() => {

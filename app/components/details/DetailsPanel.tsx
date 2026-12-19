@@ -94,7 +94,7 @@ function Brushes() {
 
   const save = () => {
     const id = layerId();
-    const config = tool.getConfig();
+    const config = { ...tool.getConfig() };
     doc.transact(() => {
       presets.set(id, { id, name: name.trim() || `${config.id} ${presets.size + 1}`, toolId: config.id, config });
     }, doc.clientID);
@@ -109,7 +109,7 @@ function Brushes() {
       config: Record<string, unknown>,
       ctx: ToolRunContext,
     ) => Tool<any>;
-    setTool(new Engine(doc, preset.config, ctx));
+    setTool(new Engine(doc, { ...preset.config }, ctx));
     if (typeof preset.config.color === "string") {
       setColor(preset.config.color);
     }

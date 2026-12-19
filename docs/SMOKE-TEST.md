@@ -42,6 +42,20 @@ Run this before and after any Yjs/protocol, rendering, or persistence change.
       apply loads the engine + config + color; delete removes. Applying a preset switches the active
       tool (DetailsPanel shows the preset tool’s properties).
 
+## View tools checklist
+
+- [ ] **Rotate tap**: draw with `B`, tap `R` → Rotate selected (toolbar pressed); `H`/`B` still work.
+- [ ] **Rotate hold + hitArea**: hold `R`, drag ~45° → canvas rotates; draw a stroke, rotate back →
+      stroke is axis-aligned in world space (no baked-in rotation); pointer events reach all four
+      screen corners (no dead zones); space-pan still works.
+- [ ] **Flip**: press `H` → view mirrors; draw → stroke lands on the visually correct side; press
+      `H` again → strokes unmoved.
+- [ ] **Pixel Pencil**: press `N`: fast stroke → no gaps; stamps align to a grid; set opacity < 1 →
+      no darker seams where stamps overlap.
+- [ ] **Rotate + flip combined**: rotate ~30° + `H` together, then pan/zoom → no drift or jump.
+- [ ] **Pixel Pencil sync**: two tabs on the same piece: a pixel stroke drawn in tab A appears in
+      tab B without reload.
+
 ## Known fragile areas to watch
 
 - `paintStroke` render calls target Pixi 8.13's single-argument `render({ container, target, clear })`.

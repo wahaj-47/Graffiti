@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DownloadIcon, Maximize2Icon, Redo2Icon, Undo2Icon } from "lucide-react";
-import { RenderTexture, Sprite } from "pixi.js";
+import { Graphics, RenderTexture, Sprite } from "pixi.js";
 import { useMeta, useYArray, useYMap, useUndoManger } from "~/context/YContext";
 import { useLayers } from "~/context/LayerContext";
 import { useCanvasBridge } from "~/context/CanvasBridgeContext";
@@ -10,9 +10,22 @@ export function TopBar() {
   const meta = useMeta();
   const layers = useYMap("layers", "none");
   const layerOrder = useYArray<string>("layerOrder", "none");
-  // deep-observe strokes so undo/redo stack changes re-render the indicator buttons
-  useYMap("strokes", "deep");
   const undoManager = useUndoManger();
+  // The indicator reads canUndo()/canRedo(), which only change on stack mutations —
+  // observing `strokes` re-rendered it by coincidence (a title rename grows the undo
+  // stack without touching strokes).
+  const [, setStackTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setStackTick((t) => t + 1);
+    undoManager.on("stack-item-added", bump);
+    undoManager.on("stack-item-updated", bump);
+    undoManager.on("stack-cleared", bump);
+    return () => {
+      undoManager.off("stack-item-added", bump);
+      undoManager.off("stack-item-updated", bump);
+      undoManager.off("stack-cleared", bump);
+    };
+  }, [undoManager]);
   const { textures } = useLayers();
   const bridge = useCanvasBridge();
   const { users, identity } = usePresence();
@@ -38,6 +51,11 @@ export function TopBar() {
     const height = meta.get("height") ?? 1080;
 
     const composite = RenderTexture.create({ width, height });
+    const background = new Graphics()
+      .rect(0, 0, width, height)
+      .fill({ color: meta.get("background") ?? "#ffffff", alpha: 1 });
+    app.renderer.render({ container: background, target: composite, clear: true });
+    background.destroy();
     const ids = Array.from(new Set(layerOrder.toArray()));
 
     for (const id of ids) {
@@ -160,13 +178,12 @@ export function TopBar() {
         {users.length + 1} online
       </div>
 
-      <span style={{ color: identity.color }}>
-        {identity.name}
-      </span>
+      <span style={{ color: identity.color }}>{identity.name}</span>
 
+      {/* Clipboard is unavailable in non-secure contexts; a failed copy must not throw. */}
       <button
         className="text-zinc-400 hover:text-white"
-        onClick={() => navigator.clipboard.writeText(window.location.href)}
+        onClick={() => navigator.clipboard?.writeText(window.location.href)?.catch(() => {})}
         title="Copy share link"
       >
         Share

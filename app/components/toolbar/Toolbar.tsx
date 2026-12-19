@@ -28,6 +28,8 @@ function ToolButton<T extends ToolConfig>({ tool }: ToolButtonProps<T>) {
   const { tool: activeTool, selectTool } = useTool();
 
   const onPressed = () => {
+    // Repeat keydowns must not re-select a fresh instance mid-drag; hold-R anchoring depends on instance continuity.
+    if (tool.id === activeTool.id) return;
     selectTool(tool);
   };
 

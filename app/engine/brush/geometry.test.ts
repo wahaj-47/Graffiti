@@ -41,7 +41,12 @@ describe("pressureFor", () => {
 
 describe("points", () => {
   it("extracts xy points, ignoring geometry instructions", () => {
-    expect(points([{ a: "p", x: 1, y: 2, p: 0.5 }, { a: "rect", x: 0, y: 0, w: 4, h: 4 }])).toEqual([{ x: 1, y: 2, p: 0.5 }]);
+    expect(
+      points([
+        { a: "p", x: 1, y: 2, p: 0.5 },
+        { a: "rect", x: 0, y: 0, w: 4, h: 4 },
+      ]),
+    ).toEqual([{ x: 1, y: 2, p: 0.5 }]);
   });
 });
 
@@ -78,7 +83,15 @@ describe("paintPoints", () => {
 
   it("tapers width with pressure (segments narrow at low pressure)", () => {
     const { g, calls } = stubGraphics();
-    paintPoints(g, [{ x: 0, y: 0, p: 1 }, { x: 10, y: 0, p: 0.25 }], 8, "red");
+    paintPoints(
+      g,
+      [
+        { x: 0, y: 0, p: 1 },
+        { x: 10, y: 0, p: 0.25 },
+      ],
+      8,
+      "red",
+    );
     // wa = 8/2 = 4, wb = 8*(0.25+0.75*0.25)/2 = 2.5
     expect(calls[0]).toBe("poly:4");
     const verts = [4, 2.5]; // vertical offset at head vs tail
@@ -104,14 +117,30 @@ describe("paintPixels", () => {
   it("stamps a duplicate cell once", () => {
     const { g, calls } = stubGraphics();
     // both points snap to (0.5, 0.5) → one rect, not two
-    paintPixels(g, [{ x: 0.4, y: 0.4, p: 1 }, { x: 0.6, y: 0.6, p: 1 }], 1, "#fff");
+    paintPixels(
+      g,
+      [
+        { x: 0.4, y: 0.4, p: 1 },
+        { x: 0.6, y: 0.6, p: 1 },
+      ],
+      1,
+      "#fff",
+    );
     expect(calls.filter((c) => c.startsWith("rect"))).toHaveLength(1);
   });
 
   it("keeps fast strokes contiguous", () => {
     const { g, calls } = stubGraphics();
     // (0.5,0.5) → (4.5,0.5), r=1 → 5 cells
-    paintPixels(g, [{ x: 0.5, y: 0.5, p: 1 }, { x: 4.5, y: 0.5, p: 1 }], 1, "#fff");
+    paintPixels(
+      g,
+      [
+        { x: 0.5, y: 0.5, p: 1 },
+        { x: 4.5, y: 0.5, p: 1 },
+      ],
+      1,
+      "#fff",
+    );
     const rects = calls.filter((c) => c.startsWith("rect"));
     expect(rects).toHaveLength(5);
     expect(rects[0]).toBe("rect:-0.5,-0.5,2,2"); // center (0.5,0.5), side 2

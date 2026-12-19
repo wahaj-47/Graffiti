@@ -1,12 +1,13 @@
 import type { Graphics } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import { paintPoints, points, pressureFor, widthFor } from "./geometry";
+import { paintPixels, paintPoints, points, pressureFor, widthFor } from "./geometry";
 
 function stubGraphics() {
   const calls: string[] = [];
   const g = {
     poly: (verts: number[]) => calls.push(`poly:${verts.length / 2}`),
     circle: (x: number, y: number, r: number) => calls.push(`circle:${x},${y},${r.toFixed(3)}`),
+    rect: (x: number, y: number, w: number, h: number) => calls.push(`rect:${x},${y},${w},${h}`),
     fill: () => calls.push("fill"),
   } as unknown as Graphics;
   return { g, calls };
@@ -83,5 +84,38 @@ describe("paintPoints", () => {
     const verts = [4, 2.5]; // vertical offset at head vs tail
     expect(verts).toContain(4);
     expect(verts).toContain(2.5);
+  });
+});
+
+describe("paintPixels", () => {
+  it("does nothing for an empty stroke", () => {
+    const { g, calls } = stubGraphics();
+    paintPixels(g, [], 4, "#fff");
+    expect(calls).toEqual([]);
+  });
+
+  it("snaps a single point to its cell center", () => {
+    const { g, calls } = stubGraphics();
+    // (0.7, 1.2) → cell center (0.5, 1.5); r=2 → side 4
+    paintPixels(g, [{ x: 0.7, y: 1.2, p: 1 }], 2, "#fff");
+    expect(calls).toEqual(["rect:-1.5,-0.5,4,4", "fill"]);
+  });
+
+  it("stamps a duplicate cell once", () => {
+    const { g, calls } = stubGraphics();
+    // both points snap to (0.5, 0.5) → one rect, not two
+    paintPixels(g, [{ x: 0.4, y: 0.4, p: 1 }, { x: 0.6, y: 0.6, p: 1 }], 1, "#fff");
+    expect(calls.filter((c) => c.startsWith("rect"))).toHaveLength(1);
+  });
+
+  it("keeps fast strokes contiguous", () => {
+    const { g, calls } = stubGraphics();
+    // (0.5,0.5) → (4.5,0.5), r=1 → 5 cells
+    paintPixels(g, [{ x: 0.5, y: 0.5, p: 1 }, { x: 4.5, y: 0.5, p: 1 }], 1, "#fff");
+    const rects = calls.filter((c) => c.startsWith("rect"));
+    expect(rects).toHaveLength(5);
+    expect(rects[0]).toBe("rect:-0.5,-0.5,2,2"); // center (0.5,0.5), side 2
+    expect(rects[4]).toBe("rect:3.5,-0.5,2,2"); // center (4.5,0.5)
+    expect(calls[calls.length - 1]).toBe("fill");
   });
 });

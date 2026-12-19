@@ -68,3 +68,37 @@ export function paintPoints(g: Graphics, pts: StrokePoint[], radius: number, col
 
   g.fill({ color, alpha: 1 });
 }
+
+/**
+ * Pixel-art stamps: axis-aligned squares of side 2*radius centered on 1-unit
+ * cell centers, with interpolation between consecutive points so fast strokes
+ * stay contiguous. Each cell is stamped at most once — overlapping stamps
+ * would double-blend at opacity < 1.
+ */
+export function paintPixels(g: Graphics, pts: StrokePoint[], radius: number, color: string): void {
+  if (pts.length === 0) return;
+
+  const stamped = new Set<string>();
+  const snap = (x: number, y: number): [number, number] => [Math.floor(x) + 0.5, Math.floor(y) + 0.5];
+  const stamp = (cx: number, cy: number) => {
+    const key = `${cx},${cy}`;
+    if (stamped.has(key)) return;
+    stamped.add(key);
+    g.rect(cx - radius, cy - radius, 2 * radius, 2 * radius);
+  };
+
+  const [ax, ay] = snap(pts[0].x, pts[0].y);
+  stamp(ax, ay);
+  for (let i = 1; i < pts.length; i++) {
+    const [px, py] = snap(pts[i - 1].x, pts[i - 1].y);
+    const [bx, by] = snap(pts[i].x, pts[i].y);
+    const steps = Math.max(1, Math.ceil(Math.hypot(bx - px, by - py) / 0.5));
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      const [cx, cy] = snap(px + (bx - px) * t, py + (by - py) * t);
+      stamp(cx, cy);
+    }
+  }
+
+  g.fill({ color, alpha: 1 });
+}

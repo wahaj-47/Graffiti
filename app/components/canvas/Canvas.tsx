@@ -144,15 +144,15 @@ export function Canvas({ width, height }: { width?: number; height?: number }) {
   useKeyPress(
     ["r"],
     () => {
-      // Key auto-repeat and the Toolbar's own "r" binding re-fire this handler;
-      // only the first press records the tool to restore on keyup.
-      if (tool.id === "rotate-tool") return;
+      // Reset on every press (incl. auto-repeat) so guard-path keyups can't restore a stale
+      // drag; only the first press records the tool to restore on keyup.
       RotateTool.dragged = false;
+      if (tool.id === "rotate-tool") return;
       prevToolRef.current = tool;
       selectTool(Rotate);
     },
     () => {
-      if (RotateTool.dragged && tool.id === "rotate-tool") setTool(prevToolRef.current!);
+      if (RotateTool.dragged && tool.id === "rotate-tool" && prevToolRef.current) setTool(prevToolRef.current);
     },
   );
   useKeyPress(["h"], () => {

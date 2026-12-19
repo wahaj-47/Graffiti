@@ -28,7 +28,15 @@ export function CommentOverlay() {
     const world = viewport ? viewport.toLocal({ x: clientX, y: clientY }) : { x: clientX, y: clientY };
     const id = layerId();
     doc.transact(() => {
-      comments.set(id, { id, x: world.x, y: world.y, name: identity.name, color: identity.color, text: "", ts: Date.now() });
+      comments.set(id, {
+        id,
+        x: world.x,
+        y: world.y,
+        name: identity.name,
+        color: identity.color,
+        text: "",
+        ts: Date.now(),
+      });
     }, doc.clientID);
     setSelectedId(id);
     setPlacing(false);
@@ -56,7 +64,12 @@ export function CommentOverlay() {
       {placing && (
         <div
           className="pointer-events-auto absolute inset-0 cursor-crosshair"
-          onPointerDown={(e) => place(e.clientX, e.clientY)}
+          onPointerDown={(e) => {
+            // toLocal expects renderer-space (canvas-origin) coords; clientX/Y are window-
+            // origin and the panel sits below the top bar and right of the tool strip.
+            const rect = e.currentTarget.getBoundingClientRect();
+            place(e.clientX - rect.left, e.clientY - rect.top);
+          }}
         />
       )}
 

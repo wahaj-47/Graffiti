@@ -25,6 +25,19 @@ export function boundingBox(points: Point[]): { x: number; y: number; width: num
   return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
+/** Horizontal mirror of a rect about the y-axis; the rect itself when not flipped. */
+export function mirroredRect(
+  rect: { x: number; y: number; width: number; height: number },
+  flipped: boolean,
+): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
+  return flipped ? { x: -(rect.x + rect.width), y: rect.y, width: rect.width, height: rect.height } : rect;
+}
+
 /**
  * Container position that keeps `localCenter` under `screenCenter` at the given
  * rotation, for the transform `global = position + R(rotation) · (scale · local)`.

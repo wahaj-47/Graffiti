@@ -1,4 +1,4 @@
-import { createContext, useContext, type PropsWithChildren } from "react";
+import { createContext, useContext, useRef, type PropsWithChildren } from "react";
 import type { Application } from "pixi.js";
 
 type CanvasBridgeType = {
@@ -9,7 +9,9 @@ type CanvasBridgeType = {
 const CanvasBridgeContext = createContext<CanvasBridgeType | null>(null);
 
 export function CanvasBridgeProvider({ children }: PropsWithChildren) {
-  const app = { current: null as Application | null };
+  // A stable holder: closures that capture `bridge` must keep writing to the
+  // same object the context hands out.
+  const app = useRef<Application | null>(null);
 
   const value = {
     getApp: () => app.current,

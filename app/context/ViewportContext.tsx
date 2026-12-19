@@ -1,4 +1,4 @@
-import { createContext, useContext, type PropsWithChildren } from "react";
+import { createContext, useContext, useRef, type PropsWithChildren } from "react";
 import type { Viewport } from "~/engine/core/Viewport";
 
 export type ViewportContextType = {
@@ -9,7 +9,9 @@ export type ViewportContextType = {
 const ViewportContext = createContext<ViewportContextType | null>(null);
 
 export function ViewportProvider({ children }: PropsWithChildren) {
-  const viewport = { current: null as Viewport | null };
+  // A stable holder: closures that capture `bridge` (e.g. []-deps effects) must
+  // keep writing to the same object the context hands out.
+  const viewport = useRef<Viewport | null>(null);
 
   const value = {
     getViewport: () => viewport.current,

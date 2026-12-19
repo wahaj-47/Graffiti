@@ -2,6 +2,7 @@ import { MessageSquareIcon } from "lucide-react";
 import { useState } from "react";
 import { useYDoc, useYMap } from "~/context/YContext";
 import { useViewport } from "~/context/ViewportContext";
+import { useViewportTick } from "~/hooks/useViewportTick";
 import { usePresence } from "~/context/PresenceContext";
 import { layerId, type Comment } from "~/engine/schema";
 
@@ -10,6 +11,7 @@ export function CommentOverlay() {
   const comments = useYMap<Comment>("comments", "deep");
   const doc = useYDoc();
   const bridge = useViewport();
+  useViewportTick(bridge);
   const viewport = bridge.getViewport();
   const { identity } = usePresence();
 

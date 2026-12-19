@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useYArray } from "~/context/YContext";
 import { useViewport } from "~/context/ViewportContext";
+import { useViewportTick } from "~/hooks/useViewportTick";
 import { layerId, type Reference } from "~/engine/schema";
 
 const MAX_DIMENSION = 1200;
@@ -11,6 +12,7 @@ const MAX_SRC_CHARS = 400_000; // keeps each image small enough not to bloat the
 export function ReferenceOverlay() {
   const references = useYArray<Reference>("references", "deep");
   const bridge = useViewport();
+  useViewportTick(bridge);
   const viewport = bridge.getViewport();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -101,7 +103,9 @@ export function ReferenceOverlay() {
 
       {references.toArray().map((reference) => {
         if (!reference.visible) return null;
-        const screen = viewport ? viewport.toScreen({ x: reference.x, y: reference.y }) : { x: reference.x, y: reference.y };
+        const screen = viewport
+          ? viewport.toScreen({ x: reference.x, y: reference.y })
+          : { x: reference.x, y: reference.y };
         return (
           <img
             key={reference.id}
@@ -165,10 +169,7 @@ export function ReferenceOverlay() {
             />
           </label>
           <div className="flex gap-2">
-            <button
-              className="text-zinc-300 hover:text-white"
-              onClick={() => update(selected.id, { visible: false })}
-            >
+            <button className="text-zinc-300 hover:text-white" onClick={() => update(selected.id, { visible: false })}>
               Hide
             </button>
             <button

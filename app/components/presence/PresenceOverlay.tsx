@@ -1,10 +1,12 @@
 import { usePresence } from "~/context/PresenceContext";
 import { useViewport } from "~/context/ViewportContext";
+import { useViewportTick } from "~/hooks/useViewportTick";
 
 /** Remote cursors as a DOM overlay, positioned via the viewport's world→screen transform. */
 export function PresenceOverlay() {
   const { users } = usePresence();
   const bridge = useViewport();
+  useViewportTick(bridge);
 
   const viewport = bridge.getViewport();
 

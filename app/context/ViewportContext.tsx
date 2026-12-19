@@ -1,7 +1,7 @@
 import { createContext, useContext, type PropsWithChildren } from "react";
 import type { Viewport } from "~/engine/core/Viewport";
 
-type ViewportContextType = {
+export type ViewportContextType = {
   getViewport(): Viewport | null;
   setViewport(viewport: Viewport | null): void;
 };

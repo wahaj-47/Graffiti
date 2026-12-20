@@ -109,9 +109,8 @@ function Swatch({
           backgroundSize: "4px 4px",
         }),
         ...(chalk && {
-          backgroundImage: `radial-gradient(circle, transparent 35%, ${color} 36%)`,
+          backgroundImage: "radial-gradient(circle, rgba(0,0,0,0.35) 30%, transparent 31%)",
           backgroundSize: "5px 5px",
-          backgroundBlendMode: "normal",
         }),
       }}
     />

@@ -68,6 +68,10 @@ Run this before and after any Yjs/protocol, rendering, or persistence change.
       rebuilds with the textured strokes intact.
 - [ ] **Preset round-trip**: save a preset while Chalk is active, then apply it from another
       client/reload → the applied tool still renders the chalk texture.
+- [ ] **Legacy piece compatibility**: open a piece saved before this branch → all strokes render
+      exactly as before (no texture, no filters).
+- [ ] **Erase over textured strokes**: draw a chalk or spray stroke, then erase over it →
+      destination-out erase still works on the re-rastered layer.
 
 ## Known fragile areas to watch
 

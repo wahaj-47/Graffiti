@@ -1,4 +1,4 @@
-import { GridFSBucket } from "mongodb"; // shortcut: mongoose doesn't export GridFSBucket; mongodb is a hoisted transitive dep of mongoose
+import { GridFSBucket, type ObjectId } from "mongodb"; // shortcut: mongoose doesn't export GridFSBucket; mongodb is a hoisted transitive dep of mongoose
 import { database } from "database/context";
 import piece from "database/services/Piece";
 
@@ -53,8 +53,11 @@ export async function storePiece(
 export async function storeGridFS(documentName: string, state: Uint8Array): Promise<void> {
   const gfs = bucket();
   // mongodb 6's bucket.drop() removes the entire bucket; delete prior same-name files instead.
+  // Collect the old ids first, upload, then delete: a failed upload leaves the old file
+  // fetchable, and openDownloadStreamByName picks the newest file so a transient duplicate is harmless.
+  const oldIds: ObjectId[] = [];
   for await (const file of gfs.find({ filename: documentName })) {
-    await gfs.delete(file._id);
+    oldIds.push(file._id);
   }
   await new Promise<void>((resolve, reject) => {
     const stream = gfs.openUploadStream(documentName);
@@ -62,6 +65,7 @@ export async function storeGridFS(documentName: string, state: Uint8Array): Prom
     stream.on("finish", () => resolve());
     stream.end(Buffer.from(state));
   });
+  for (const id of oldIds) await gfs.delete(id);
   await piece.update(documentName, { yDoc: Buffer.alloc(0), yDocStorage: "gridfs" });
 }
 

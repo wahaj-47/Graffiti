@@ -52,6 +52,8 @@ const hocuspocus = new Hocuspocus({
             DatabaseContext.run(client, () =>
               isOversized(state)
                 ? storeGridFS(documentName, state)
+                // shortcut: shrink below the threshold leaves an orphaned GridFS file;
+                // add cleanup if shrink-after-oversized becomes common
                 : piece.update(documentName, { yDoc: state, yDocStorage: null }),
             ),
           writeQueue,

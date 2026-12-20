@@ -1,5 +1,6 @@
 import { Graphics } from "pixi.js";
 import { extend } from "@pixi/react";
+import { useEffect, useMemo } from "react";
 import { useYArray, useObserve } from "~/context/YContext";
 import { strokeKey, type Instruction, type StrokeRecord } from "~/engine/schema";
 import { registry } from "~/components/tool";
@@ -12,6 +13,16 @@ export function LiveStroke({ record }: { record: StrokeRecord }) {
   useObserve(instructions, "deep");
 
   const definition = registry[record.config.id as keyof typeof registry];
+
+  // Texture filter for the in-progress stroke. Memoized so streaming instructions don't
+  // reallocate it; the effect cleanup destroys it when the stroke unmounts (committed,
+  // undone, or removed), so no shader leaks per live stroke.
+  const filter = useMemo(
+    () => definition?.shader?.(record.config, record.id) ?? null,
+    [definition, record.id, record.config],
+  );
+  useEffect(() => () => filter?.destroy(), [filter]);
+
   if (!definition) return null;
 
   const draw = (g: Graphics) => {
@@ -20,5 +31,5 @@ export function LiveStroke({ record }: { record: StrokeRecord }) {
     g.blendMode = record.config.erase === true ? "erase" : "normal";
   };
 
-  return <pixiGraphics draw={draw} alpha={(record.config.opacity as number) ?? 1} />;
+  return <pixiGraphics draw={draw} alpha={(record.config.opacity as number) ?? 1} filters={filter ? [filter] : undefined} />;
 }

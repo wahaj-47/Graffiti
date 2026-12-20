@@ -1,6 +1,8 @@
 import { PaintbrushIcon } from "lucide-react";
 import { PaintBrush as Engine, paint } from "~/engine/tools/PaintBrush";
 import type { PaintBrushConfig } from "~/engine/tools/PaintBrush";
+import { textureParams } from "~/engine/brushes/texture";
+import { makeGrainFilter } from "~/engine/brush/grainFilter";
 import type { ToolDefinition } from "~/types";
 
 export const PaintBrush: ToolDefinition<PaintBrushConfig> & { defaultColor: string } = {
@@ -13,4 +15,8 @@ export const PaintBrush: ToolDefinition<PaintBrushConfig> & { defaultColor: stri
   Engine,
   paint,
   cursor: "ring",
+  shader: (config, strokeId) => {
+    const params = textureParams(config);
+    return params ? makeGrainFilter(params, strokeId) : null;
+  },
 };

@@ -49,4 +49,10 @@ export interface ToolDefinition<T extends ToolConfig> {
   /** Canvas cursor for this tool: a CSS cursor keyword, or "ring" for a
    *  pointer-following ring sized to the brush's rendered width. */
   cursor?: string;
+  /** Optional per-stroke fragment filter (e.g. brush grain). Returns null when the
+   *  stroke has no texture, so legacy/smooth strokes are unaffected. Callers that
+   *  apply the filter must destroy() it once the stroke stops using it. */
+  shader?: ShaderHook;
 }
+
+export type ShaderHook = (config: Record<string, unknown>, strokeId: string) => import("pixi.js").Filter | null;

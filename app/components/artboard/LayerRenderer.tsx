@@ -62,7 +62,11 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
       const definition = registry[record.config.id as keyof typeof registry];
       if (!definition) continue;
       const instructions = doc.getArray<Instruction>(strokeKey(record.id)).toArray();
-      paintStroke(app.renderer, rt, record, instructions, definition.paint);
+      // paintStroke detaches the filter once the scratch render is done, so it is ours
+      // to destroy here — otherwise one shader leaks per rasterized stroke.
+      const filter = definition.shader?.(record.config, record.id) ?? null;
+      paintStroke(app.renderer, rt, record, instructions, definition.paint, filter);
+      filter?.destroy();
       painted.current.push(record.id);
     }
   });

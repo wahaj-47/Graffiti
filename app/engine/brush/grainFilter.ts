@@ -36,8 +36,14 @@ void main() {
 }
 `;
 
-// GlProgram.from caches by source, but hoisting makes the one-time build explicit.
-const GRAIN_PROGRAM = GlProgram.from({ vertex: defaultFilterVert, fragment: GRAIN_FRAGMENT, name: "grain-filter" });
+// Lazy: GlProgram.from calls document.createElement for a WebGL test context, which is
+// absent in node tests that import this module transitively (e.g. PaintBrush.test.ts).
+// Built once on first use and cached, so browser behavior is unchanged.
+let grainProgram: GlProgram | null = null;
+function getGrainProgram(): GlProgram {
+  grainProgram ??= GlProgram.from({ vertex: defaultFilterVert, fragment: GRAIN_FRAGMENT, name: "grain-filter" });
+  return grainProgram;
+}
 
 /**
  * Grain/scatter filter for one textured stroke. Uniforms are fixed at creation:
@@ -45,7 +51,7 @@ const GRAIN_PROGRAM = GlProgram.from({ vertex: defaultFilterVert, fragment: GRAI
  */
 export function makeGrainFilter(params: TextureParams, strokeId: string): Filter {
   return new Filter({
-    glProgram: GRAIN_PROGRAM,
+    glProgram: getGrainProgram(),
     resources: {
       grainUniforms: new UniformGroup({
         uSeed: { value: strokeSeed(strokeId), type: "f32" },

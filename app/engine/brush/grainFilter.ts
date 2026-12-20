@@ -1,8 +1,10 @@
 import { Texture, UniformGroup, Filter, GlProgram, defaultFilterVert } from "pixi.js";
 import { strokeSeed, type TextureParams } from "~/engine/brushes/texture";
 
-// Pixi 8 filters are ES300-style (in/out/finalColor); GlProgram injects precision + version defines.
-const GRAIN_FRAGMENT = `
+// No "#version 300 es": GlProgram compiles this as GLSL ES 1.00, with compat #defines mapping
+// in/out/finalColor/texture to their ES 1.00 names on WebGL1.
+const GRAIN_FRAGMENT = `precision highp float;
+
 in vec2 vTextureCoord;
 out vec4 finalColor;
 
@@ -13,9 +15,11 @@ uniform float uGrain;
 uniform float uScatter;
 
 float hash(vec2 cell) {
-  vec2 p = fract(cell * vec2(123.34, 456.21) + uSeed);
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
+  // fp16 (mediump) has an ~11-bit mantissa: at ~1e4 magnitudes fract() quantizes to 0 and the
+  // grain collapses to one constant per stroke, so every intermediate here stays small.
+  vec2 p = fract(cell * vec2(0.1031, 0.1137) + uSeed);
+  p = fract(p + dot(p, p + 45.32));
+  return fract(p.x * p.y * 63.71);
 }
 
 void main() {

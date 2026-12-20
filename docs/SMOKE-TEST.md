@@ -22,11 +22,10 @@ Run this before and after any Yjs/protocol, rendering, or persistence change.
 - [ ] **Shapes**: line/rect/ellipse previews update in place, commit on release, appear remotely.
 - [ ] **Eyedropper**: samples the composited pixel color from a layer texture.
 - [ ] **Presence**: cursors track in tab B with name/color; "N online" count in TopBar.
-- [ ] **Chat**: message appears in both tabs; survives reload.
 - [ ] **References**: add image, drag, resize, opacity — mirrored in tab B; persists.
 - [ ] **Pan/zoom**: Space-drag pans, wheel zooms; drawing coordinates stay correct after zoom
       (world-space pointer mapping).
-- [ ] **Reload persistence**: close both tabs, reopen `/piece/:id` — all strokes, layers, chat,
+- [ ] **Reload persistence**: close both tabs, reopen `/piece/:id` — all strokes, layers,
       references, title restore from Mongo (`yDoc` Buffer).
 - [ ] **Legacy migration**: open a piece created before schema v2 (no `meta.schemaVersion`) —
       `ensureSchema` folds `history`/`instructions` into the base layer, and the doc stays

@@ -71,12 +71,11 @@ export interface Preset {
   config: Record<string, unknown>;
 }
 
-export interface ChatMessage {
-  clientId: number;
-  name: string;
-  color: string;
-  text: string;
-  ts: number;
+/** Deletes the chat array left behind by the removed chat feature. Idempotent. */
+export function removeChat(doc: Doc): void {
+  const chat = doc.getArray<unknown>("chat");
+  if (chat.length === 0) return;
+  doc.transact(() => chat.delete(0, chat.length), "chat-cleanup");
 }
 
 /** Legacy v1 shapes, read-only. */

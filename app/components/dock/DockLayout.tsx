@@ -4,7 +4,6 @@ import { type FunctionComponent, useCallback, useEffect, useState } from "react"
 import { Toolbar } from "~/components/toolbar/Toolbar";
 import { DetailsPanel } from "~/components/details/DetailsPanel";
 import { LayerPanel } from "~/components/layers/LayerPanel";
-import { ChatPanel } from "~/components/chat/ChatPanel";
 import { CanvasPanel } from "~/components/canvas/CanvasPanel";
 import { addDefaultPanels } from "./defaultPanels";
 import { loadLayout, saveLayout } from "./persistence";
@@ -14,7 +13,6 @@ const PANEL_COMPONENTS: Record<string, FunctionComponent<IDockviewPanelProps>> =
   tools: Toolbar,
   properties: DetailsPanel,
   layers: LayerPanel,
-  chat: ChatPanel,
 };
 
 /**

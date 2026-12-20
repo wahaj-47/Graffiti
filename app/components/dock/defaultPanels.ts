@@ -81,16 +81,6 @@ export const DEFAULT_LAYOUT: DefaultLayoutStep[] = [
       inactive: true,
     },
   },
-  {
-    kind: "panel",
-    options: {
-      id: "chat",
-      component: "chat",
-      title: "Chat",
-      position: { referencePanel: "layers", direction: "below" },
-      inactive: true,
-    },
-  },
 ];
 
 export function addDefaultPanels(api: Pick<DockviewApi, "addPanel" | "addGroup">): void {

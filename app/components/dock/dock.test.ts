@@ -41,7 +41,6 @@ describe("addDefaultPanels", () => {
       { kind: "panel", id: "tools" },
       { kind: "panel", id: "properties" },
       { kind: "panel", id: "layers" },
-      { kind: "panel", id: "chat" },
     ]);
   });
 
@@ -51,7 +50,6 @@ describe("addDefaultPanels", () => {
     expect(panelOptions("tools")?.position).toEqual({ referenceGroup: TOOLS_GROUP_ID, direction: "within" });
     expect(panelOptions("properties")?.position).toEqual({ direction: "right" });
     expect(panelOptions("layers")?.position).toEqual({ referencePanel: "properties", direction: "below" });
-    expect(panelOptions("chat")?.position).toEqual({ referencePanel: "layers", direction: "below" });
   });
 
   it("renders the tools strip headerless so it has no label and no close button", () => {
@@ -98,6 +96,47 @@ describe("layout persistence", () => {
     expect(loadLayout()).toBeNull();
     vi.stubGlobal("localStorage", { getItem: () => "{oops", setItem: () => {} });
     expect(loadLayout()).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("drops a stale chat panel from a saved layout", () => {
+    // Real dockview serialization shape (dockview-react 8.11.1): a grid tree of
+    // group leaves whose `views` list panel ids, plus a flat `panels` record.
+    const store = new Map<string, string>([
+      [
+        LAYOUT_STORAGE_KEY,
+        JSON.stringify({
+          grid: {
+            root: {
+              type: "branch",
+              data: [
+                { type: "leaf", data: { id: "g-canvas", views: ["canvas"] } },
+                { type: "leaf", data: { id: "g-chat", views: ["chat"] } },
+                { type: "leaf", data: { id: "g-right", views: ["properties", "layers", "chat"] } },
+              ],
+            },
+          },
+          panels: {
+            canvas: { id: "canvas", component: "canvas" },
+            properties: { id: "properties", component: "properties" },
+            layers: { id: "layers", component: "layers" },
+            chat: { id: "chat", component: "chat", title: "Chat" },
+          },
+        }),
+      ],
+    ]);
+    vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: () => {} });
+    const layout = loadLayout() as unknown as
+      | {
+          panels?: Record<string, { id?: string }>;
+          grid?: { root?: { data?: Array<{ data?: { views?: string[] } }> } };
+        }
+      | null;
+    expect(layout?.panels?.chat).toBeUndefined();
+    expect(layout?.panels?.layers?.id).toBe("layers");
+    const leaves = layout?.grid?.root?.data ?? [];
+    expect(leaves).toHaveLength(2);
+    expect(leaves.map((leaf) => leaf.data?.views)).toEqual([["canvas"], ["properties", "layers"]]);
     vi.unstubAllGlobals();
   });
 });

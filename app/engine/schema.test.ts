@@ -1,6 +1,15 @@
 import { Doc } from "yjs";
 import { describe, expect, it } from "vitest";
-import { BASE_LAYER_ID, ensureSchema, nextOrder, SCHEMA_VERSION, strokeKey, type LayerMeta, type StrokeRecord } from "./schema";
+import {
+  BASE_LAYER_ID,
+  ensureSchema,
+  nextOrder,
+  removeChat,
+  SCHEMA_VERSION,
+  strokeKey,
+  type LayerMeta,
+  type StrokeRecord,
+} from "./schema";
 
 describe("ensureSchema", () => {
   it("initializes a fresh doc with base layer and meta defaults", () => {
@@ -70,6 +79,23 @@ describe("ensureSchema", () => {
     ensureSchema(doc);
     ensureSchema(doc);
     expect(doc.getMap("strokes").size).toBe(1);
+  });
+});
+
+describe("removeChat", () => {
+  it("deletes a non-empty chat array and stays idempotent", () => {
+    const doc = new Doc();
+    doc.getArray("chat").push([{ text: "hi" }]);
+    removeChat(doc);
+    expect(doc.getArray("chat").length).toBe(0);
+    removeChat(doc);
+    expect(doc.getArray("chat").length).toBe(0);
+  });
+
+  it("is a no-op on a doc without chat", () => {
+    const doc = new Doc();
+    removeChat(doc);
+    expect(doc.getArray("chat").length).toBe(0);
   });
 });
 

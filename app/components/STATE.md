@@ -14,4 +14,4 @@
 ## Minor
 - [FIXED] **M12 `topbar/TopBar.tsx`** — `title` state initialized once from meta; remote renames don't update
   the input.
-- [OPEN] **M14 `chat/ChatPanel.tsx`** — chat array unbounded, no GC (same as strokes; documented in docs).
+- [FIXED] **M14 `chat/ChatPanel.tsx`** — chat feature removed; orphaned chat arrays deleted client-side by `removeChat` (`engine/schema.ts`).

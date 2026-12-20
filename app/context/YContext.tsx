@@ -1,7 +1,7 @@
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
 import { Array, UndoManager, type AbstractType, type Doc, type Map } from "yjs";
-import { ensureSchema, type PieceMeta } from "~/engine/schema";
+import { ensureSchema, removeChat, type PieceMeta } from "~/engine/schema";
 
 type ObserverKind = "deep" | "shallow" | "none";
 
@@ -38,10 +38,14 @@ export function YProvider({ name, path, children }: YProviderProps) {
       trackedOrigins: new Set([provider.document.clientID]),
     });
 
-    // Migration + schema init must run after the doc is synced, so legacy docs
-    // are read before they are folded into the v2 shape.
+    // Migration, schema init, and chat cleanup must run after the doc is
+    // synced, so legacy docs are read before they are folded into the v2 shape
+    // and stale chat arrays exist before they are deleted.
     // NOTE: @hocuspocus/provider 3.x emits "synced" (payload { state }), not "sync".
-    const onSynced = () => ensureSchema(provider.document);
+    const onSynced = () => {
+      ensureSchema(provider.document);
+      removeChat(provider.document);
+    };
     provider.on("synced", onSynced);
 
     setContext({

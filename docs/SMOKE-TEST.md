@@ -56,6 +56,19 @@ Run this before and after any Yjs/protocol, rendering, or persistence change.
 - [ ] **Pixel Pencil sync**: two tabs on the same piece: a pixel stroke drawn in tab A appears in
       tab B without reload.
 
+## Shader brush texture checklist
+
+- [ ] **Textured presets**: Chalk and Spray render visibly textured strokes (grain/speckle);
+      Round/Marker/Flat/Ink strokes look unchanged (smooth ribbon).
+- [ ] **Two-tab grain**: two tabs on the same piece draw the same stroke → identical grain
+      (seed derives from the synced stroke id), not just similar noise.
+- [ ] **Canvas resize**: resize the canvas while textured strokes exist → all textured strokes
+      re-raster correctly at the new size (no smearing, clipping, or lost grain).
+- [ ] **Undo of removal**: undo a stroke removal with textured strokes present → the layer
+      rebuilds with the textured strokes intact.
+- [ ] **Preset round-trip**: save a preset while Chalk is active, then apply it from another
+      client/reload → the applied tool still renders the chalk texture.
+
 ## Known fragile areas to watch
 
 - `paintStroke` render calls target Pixi 8.13's single-argument `render({ container, target, clear })`.

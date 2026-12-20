@@ -82,12 +82,38 @@ export function DetailsPanel() {
   );
 }
 
-function Swatch({ radius, opacity, color }: { radius: number; opacity: number; color: string }) {
+function Swatch({
+  radius,
+  opacity,
+  color,
+  texture,
+}: {
+  radius: number;
+  opacity: number;
+  color: string;
+  texture?: string;
+}) {
   const size = Math.max(6, Math.min(24, Number(radius) || 10));
+  const spray = texture === "spray";
+  const chalk = texture === "chalk";
   return (
     <span
       className="inline-block shrink-0 rounded-full"
-      style={{ width: size, height: size, backgroundColor: color, opacity }}
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: spray ? "transparent" : color,
+        opacity: chalk ? opacity * 0.7 : opacity,
+        ...(spray && {
+          backgroundImage: `radial-gradient(circle, ${color} 1px, transparent 1.5px)`,
+          backgroundSize: "4px 4px",
+        }),
+        ...(chalk && {
+          backgroundImage: `radial-gradient(circle, transparent 35%, ${color} 36%)`,
+          backgroundSize: "5px 5px",
+          backgroundBlendMode: "normal",
+        }),
+      }}
     />
   );
 }
@@ -146,7 +172,7 @@ function Brushes() {
               )
             }
           >
-            <Swatch radius={brush.radius} opacity={brush.opacity} color={color} />
+            <Swatch radius={brush.radius} opacity={brush.opacity} color={color} texture={brush.brushTexture} />
             {brush.name}
           </button>
         ))}
@@ -158,6 +184,7 @@ function Brushes() {
             radius={Number(preset.config.radius) || 10}
             opacity={Number(preset.config.opacity) || 1}
             color={String(preset.config.color ?? "#ffffff")}
+            texture={typeof preset.config.brushTexture === "string" ? preset.config.brushTexture : undefined}
           />
           <button className="flex-1 text-left text-zinc-300 hover:text-white" onClick={() => apply(preset)}>
             {preset.name}

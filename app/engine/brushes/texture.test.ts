@@ -17,6 +17,13 @@ describe("textureParams", () => {
     expect(textureParams({ brushTexture: "chalk", grain: 0.5, scatter: 2 })).toEqual({ grain: 0.5, scatter: 1 });
     expect(textureParams({ brushTexture: "spray", grain: -1 })).toEqual({ grain: 0, scatter: 0.65 });
   });
+
+  it("rejects NaN/Infinity instead of passing them to the shader", () => {
+    expect(textureParams({ brushTexture: "chalk", grain: NaN, scatter: Infinity })).toEqual({
+      grain: 0.75,
+      scatter: 0,
+    });
+  });
 });
 
 describe("strokeSeed", () => {

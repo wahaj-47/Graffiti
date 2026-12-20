@@ -91,7 +91,7 @@ function Swatch({
   radius: number;
   opacity: number;
   color: string;
-  texture?: string;
+  texture?: "round" | "chalk" | "spray";
 }) {
   const size = Math.max(6, Math.min(24, Number(radius) || 10));
   const spray = texture === "spray";
@@ -183,7 +183,11 @@ function Brushes() {
             radius={Number(preset.config.radius) || 10}
             opacity={Number(preset.config.opacity) || 1}
             color={String(preset.config.color ?? "#ffffff")}
-            texture={typeof preset.config.brushTexture === "string" ? preset.config.brushTexture : undefined}
+            texture={
+              preset.config.brushTexture === "chalk" || preset.config.brushTexture === "spray"
+                ? preset.config.brushTexture
+                : undefined
+            }
           />
           <button className="flex-1 text-left text-zinc-300 hover:text-white" onClick={() => apply(preset)}>
             {preset.name}

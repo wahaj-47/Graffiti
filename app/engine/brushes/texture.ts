@@ -4,7 +4,8 @@ export interface TextureParams {
 }
 
 function clampedNumber(value: unknown, fallback: number): number {
-  if (typeof value !== "number") return fallback;
+  // NaN and Infinity must not reach the shader's step() (undefined behavior on GPU).
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.min(1, Math.max(0, value));
 }
 

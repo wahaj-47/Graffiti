@@ -53,6 +53,7 @@ export function paintStroke(
   const opacity = config.opacity ?? 1;
 
   if (config.erase) {
+    scratchGraphics.filters = null; // never render an erase through a caller-owned filter
     scratchContainer.alpha = opacity;
     renderer.render({ container: scratchContainer, target, clear: false });
     scratchContainer.alpha = 1;

@@ -96,20 +96,32 @@ Expected: PASS.
 
 In `app/components/dock/dock.test.ts` (inside the `describe("layout persistence")` block; `LAYOUT_STORAGE_KEY` and `loadLayout` are already imported):
 
+Fixture against the **real** dockview-react 8.11.1 serialization shape (`{grid: branch tree, panels: Record<panelId, ...>}` — there is no `content` array; verified against node_modules during execution, see ledger ruling):
+
 ```ts
 it("drops a stale chat panel from a saved layout", () => {
   const store = new Map<string, string>([
     [
       LAYOUT_STORAGE_KEY,
       JSON.stringify({
-        content: [{ panels: [{ id: "chat" }, { id: "layers" }], groups: [] }],
-        groups: [],
+        grid: {
+          root: { type: "branch", data: [{ type: "leaf", data: { id: "g1", views: ["chat", "layers"] } }] },
+        },
+        panels: {
+          chat: { id: "chat", component: "chat", title: "Chat" },
+          layers: { id: "layers", component: "layers", title: "Layers" },
+        },
       }),
     ],
   ]);
   vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: () => {} });
-  const layout = loadLayout() as { content?: Array<{ panels?: Array<{ id?: string }> }> } | null;
-  expect(layout?.content?.[0]?.panels?.map((p) => p.id)).toEqual(["layers"]);
+  const layout = loadLayout() as {
+    grid?: { root?: { data?: Array<{ data?: { views?: string[] } }> } };
+    panels?: Record<string, { id: string }>;
+  } | null;
+  expect(layout?.panels?.chat).toBeUndefined();
+  expect(layout?.panels?.layers?.id).toBe("layers");
+  expect(layout?.grid?.root?.data?.[0]?.data?.views).toEqual(["layers"]);
   vi.unstubAllGlobals();
 });
 ```
@@ -123,7 +135,7 @@ Expected: FAIL — `loadLayout` returns both panels.
 
 - [ ] **Step 7: Sanitize in `loadLayout` (`app/components/dock/persistence.ts`)**
 
-After `JSON.parse`, before returning: drop any panel whose `id === "chat"` from every entry of `layout.content`, then drop any group that ends up with no panels. Keep the existing try/catch returning `null` on corrupt JSON. Treat the parsed value as loosely typed (`as unknown as { content?: ... }`) if the dockview types don't line up.
+After `JSON.parse`, before returning, against the real shape: delete the `"chat"` key from the `panels` record, and remove `"chat"` from every grid leaf's `views` array. If a leaf ends up with no views, drop it when the branch structure allows; otherwise leave it — dockview's `fromJSON` tolerates views/panels referenced but missing, and an empty group is acceptable. Skip `floatingGroups` (chat was never placed there by default). Keep the existing try/catch returning `null` on corrupt JSON. Treat the parsed value as loosely typed (`as unknown as ...`) if the dockview types don't line up.
 
 - [ ] **Step 8: Run test to verify it passes**
 

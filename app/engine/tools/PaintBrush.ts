@@ -5,6 +5,10 @@ import type { Instruction } from "~/engine/schema";
 
 export interface PaintBrushConfig extends BrushConfig {
   readonly id: "paint-brush";
+  // Texture knobs are plain config (no @GProperty): not user-facing sliders in this cut.
+  brushTexture?: "round" | "chalk" | "spray";
+  grain?: number;
+  scatter?: number;
 }
 
 export function paint(g: Graphics, instructions: Instruction[], config: PaintBrushConfig): void {

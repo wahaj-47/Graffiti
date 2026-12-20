@@ -139,6 +139,7 @@ function Brushes() {
                     radius: brush.radius,
                     opacity: brush.opacity,
                     smoothing: brush.smoothing,
+                    brushTexture: brush.brushTexture,
                   },
                   ctx,
                 ),

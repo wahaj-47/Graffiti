@@ -6,7 +6,7 @@ import type { ToolDefinition } from "~/types";
 export const PaintBrush: ToolDefinition<PaintBrushConfig> & { defaultColor: string } = {
   id: "paint-brush",
   name: "Paint Brush",
-  defaultConfig: { color: "#ffffff", radius: 10, opacity: 1, smoothing: 0.3 },
+  defaultConfig: { color: "#ffffff", radius: 10, opacity: 1, smoothing: 0.3, brushTexture: "round" },
   defaultColor: "#ffffff",
   shortcut: "b",
   Icon: PaintbrushIcon,

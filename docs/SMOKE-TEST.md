@@ -73,6 +73,12 @@ Run this before and after any Yjs/protocol, rendering, or persistence change.
 - [ ] **Erase over textured strokes**: draw a chalk or spray stroke, then erase over it →
       destination-out erase still works on the re-rastered layer.
 
+## GridFS storage checklist
+
+- [ ] Draw a stroke on a fresh piece, restart the dev server, reload — art persists (field-write path unchanged).
+- [ ] Chat is gone: open an old piece that had chat messages — no chat panel, and the piece still loads and draws (cleanup ran).
+- [ ] Oversized piece: temporarily set `MAX_STORE_BYTES` to a small value (e.g. `1 * 1024 * 1024`) in `server/persistence.ts`, draw until the piece exceeds it, check the Mongo `ydocs` bucket has the file and the Piece doc has `yDocStorage: "gridfs"` with `yDoc` empty; restart the server and reload the piece in a fresh browser — art renders. Restore the constant.
+
 ## Known fragile areas to watch
 
 - `paintStroke` render calls target Pixi 8.13's single-argument `render({ container, target, clear })`.

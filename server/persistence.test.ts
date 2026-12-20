@@ -1,17 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { assertDatabaseConnected, storePiece } from "./persistence";
+import { assertDatabaseConnected, isOversized, storePiece } from "./persistence";
 
 describe("storePiece", () => {
-  it("refuses states over the MongoDB limit without throwing", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("stores oversized states instead of refusing them", async () => {
     const write = vi.fn();
     const queue = new Map<string, Promise<unknown>>();
-
     await storePiece("piece-1", new Uint8Array(15 * 1024 * 1024), write, queue);
-
-    expect(write).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalled();
-    error.mockRestore();
+    expect(write).toHaveBeenCalledTimes(1);
   });
 
   it("swallows write failures instead of rejecting", async () => {
@@ -44,6 +39,13 @@ describe("storePiece", () => {
     ]);
 
     expect(order).toEqual([1, 2]);
+  });
+});
+
+describe("isOversized", () => {
+  it("is false at exactly the limit and true above it", () => {
+    expect(isOversized(new Uint8Array(14 * 1024 * 1024))).toBe(false);
+    expect(isOversized(new Uint8Array(14 * 1024 * 1024 + 1))).toBe(true);
   });
 });
 

@@ -9,7 +9,7 @@ import piece from "database/services/Piece";
 
 import { Hocuspocus } from "@hocuspocus/server";
 import { pieceRouter } from "socket/piece";
-import { assertDatabaseConnected, storePiece } from "./persistence";
+import { assertDatabaseConnected, isOversized, readGridFS, storeGridFS, storePiece } from "./persistence";
 
 declare module "react-router" {
   interface AppLoadContext {}
@@ -36,6 +36,8 @@ const hocuspocus = new Hocuspocus({
           const doc = await piece.read(documentName);
           if (!doc) return null;
 
+          if (doc.yDocStorage === "gridfs") return readGridFS(documentName);
+
           const { yDoc } = doc;
           if (yDoc.length === 0) return null;
 
@@ -46,7 +48,12 @@ const hocuspocus = new Hocuspocus({
         await storePiece(
           documentName,
           state,
-          () => DatabaseContext.run(client, () => piece.update(documentName, { yDoc: state })),
+          () =>
+            DatabaseContext.run(client, () =>
+              isOversized(state)
+                ? storeGridFS(documentName, state)
+                : piece.update(documentName, { yDoc: state, yDocStorage: null }),
+            ),
           writeQueue,
         );
       },

@@ -10,6 +10,11 @@ export const pieceSchema = new Schema(
       type: Buffer,
       default: () => Buffer.alloc(0),
     },
+    yDocStorage: {
+      type: String,
+      enum: ["gridfs", null],
+      default: null,
+    },
   },
   { timestamps: true },
 );

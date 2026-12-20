@@ -69,7 +69,7 @@ on their first store after deploy.
 **Chat removal**:
 - Delete `app/components/chat/ChatPanel.tsx`; drop the `chat` entry from
   `app/components/dock/defaultPanels.ts` and the chat assertions in `dock.test.ts`.
-- One-time cleanup in `ensureSchema` (runs client-side on `synced` in `YContext.tsx`):
+- One-time cleanup via a new `removeChat(doc)` function, called from the same client-side `synced` hook in `YContext.tsx` that runs `ensureSchema` (`ensureSchema` itself can't host it — it early-returns for docs already at schema v2, which is every existing piece):
   if a `chat` map/array exists with length > 0, delete it in a transaction with an
   untracked origin (UndoManager only tracks the local clientID, so undo never sees it).
   Converges across tabs; each client's own `ensureSchema` no-ops once chat is empty.
@@ -83,7 +83,7 @@ an oversized piece survives a reload (generate one via script if needed).
 
 - Threshold = the existing 14MB guard; GridFS is the fallback, not the default.
 - Marker field `yDocStorage: "gridfs"`; no migration script.
-- Chat cleanup inside `ensureSchema`, untracked origin, no content preservation.
+- Chat cleanup via a separate `removeChat` called from the synced hook, untracked origin, no content preservation.
 - Fetch errors throw; null is reserved for "no such piece".
 
 ## Left to the builder

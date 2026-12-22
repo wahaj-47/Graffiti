@@ -10,6 +10,7 @@ out vec4 finalColor;
 
 uniform sampler2D uTexture; // filter input (the stroke ribbon); auto-bound by Filter itself
 uniform sampler2D uTip;     // custom brush-tip seam; white 1x1 until texture upload lands
+uniform vec4 uInputSize;    // global filter uniform: input texture size (bounding-box px)
 uniform float uSeed;
 uniform float uGrain;
 uniform float uScatter;
@@ -25,13 +26,24 @@ float hash(vec2 cell) {
 void main() {
   vec4 c = texture(uTexture, vTextureCoord);
   vec4 tip = texture(uTip, vTextureCoord);
-  float n = hash(floor(vTextureCoord * 64.0));
-  // chalk: speckle dropout + alpha grain; spray: scatter dropout (width-independent, per spec)
-  float speckle = mix(1.0, step(1.0 - uGrain, n), step(0.001, uGrain));
-  float scatter = mix(1.0, step(1.0 - uScatter, n), step(0.001, uScatter));
-  float chalkGrain = mix(1.0, 0.55 + 0.45 * n, step(0.001, uGrain));
+  // vTextureCoord is normalized over the stroke's bounding box, so a fixed cell count would
+  // stretch as the stroke grows. uInputSize maps it back to bounding-box-local units, so the
+  // grain keeps a constant cell size (width-independent, per spec). mod() keeps the hash input
+  // fp16-safe on very large artboards.
+  vec2 px = vTextureCoord * uInputSize.xy; // bounding-box-local pixels
+  // Two grain octaves: fine 2px speckle + coarse ~16px patches, so coverage reads as
+  // powdery light/dark regions instead of uniform static.
+  float nFine  = hash(mod(floor(px / 2.0), 4096.0));
+  float nPatch = hash(mod(floor(px / 16.0), 4096.0));
+  // chalk: speckle dropout + patchy alpha grain; spray: scatter dropout (filter unused for spray)
+  float speckle = mix(1.0, step(1.0 - uGrain, nFine), step(0.001, uGrain));
+  float scatter = mix(1.0, step(1.0 - uScatter, nPatch), step(0.001, uScatter));
+  float chalkGrain = mix(1.0, (0.5 + 0.5 * nPatch) * (0.6 + 0.4 * nFine), step(0.001, uGrain));
+  // Crumbly edge: erode the antialiased boundary with noise so the outline isn't a clean line.
+  // Interior ribbon alpha is 1, so this only eats the ~1px edge band where c.a < 1.
+  float edgeCut = step(0.6 * uGrain * nFine, c.a);
   // ribbon pixels are premultiplied, so scale the whole vector by coverage
-  float coverage = speckle * scatter * chalkGrain * tip.a;
+  float coverage = speckle * scatter * chalkGrain * edgeCut * tip.a;
   finalColor = c * coverage;
 }
 `;

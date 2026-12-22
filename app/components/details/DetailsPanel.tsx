@@ -4,6 +4,13 @@ import { registry } from "~/components/tool";
 import { PaintBrush as PaintBrushDef } from "~/components/tool/PaintBrush";
 import { resolveToolConfig } from "~/context/toolConfig";
 import { BUILTIN_BRUSHES } from "~/engine/brushes/presets";
+import {
+  getStampDataUrl,
+  loadStampTexture,
+  preloadStamps,
+  removeStamp,
+  saveStamp,
+} from "~/engine/brushes/stamps";
 import { layerId, type Preset } from "~/engine/schema";
 import type { ToolRunContext } from "~/types";
 import type { Doc } from "yjs";
@@ -13,7 +20,7 @@ import { Color } from "../property/Color";
 import { Slider } from "../ui/slider";
 import { Separator } from "../ui/separator";
 import type { Tool } from "~/engine/tools";
-import { useState, useSyncExternalStore } from "react";
+import { type ChangeEvent, useEffect, useState, useSyncExternalStore } from "react";
 
 function Property(props: GPropertySpecifiers<Tool<any>, keyof Tool<any>>) {
   const { tool, setColor } = useTool();
@@ -91,11 +98,12 @@ function Swatch({
   radius: number;
   opacity: number;
   color: string;
-  texture?: "round" | "chalk" | "spray";
+  texture?: "round" | "chalk" | "spray" | "stamp";
 }) {
   const size = Math.max(6, Math.min(24, Number(radius) || 10));
   const spray = texture === "spray";
   const chalk = texture === "chalk";
+  const stamp = texture === "stamp";
   return (
     <span
       className="inline-block shrink-0 rounded-full"
@@ -104,6 +112,7 @@ function Swatch({
         height: size,
         backgroundColor: spray ? "transparent" : color,
         opacity: chalk ? opacity * 0.7 : opacity,
+        ...(stamp && { borderRadius: 3 }),
         ...(spray && {
           backgroundImage: `radial-gradient(circle, ${color} 1px, transparent 1.5px)`,
           backgroundSize: "4px 4px",
@@ -114,6 +123,86 @@ function Swatch({
         }),
       }}
     />
+  );
+}
+
+/** Imported PNG brush tips, stored in the synced Yjs `stamps` map (visible to all collaborators). */
+function StampBrushes() {
+  const doc = useYDoc();
+  const { setTool, color, ctx } = useTool();
+  const stamps = useYMap<string>("stamps", "deep");
+  const ids = Array.from(stamps.keys());
+  const idsKey = ids.join(",");
+
+  // Warm the texture cache for stored stamps so committed strokes paint after a reload,
+  // and decode any stamp a collaborator just added. YMap identity is stable, so key on
+  // the id list to re-run when the map contents change.
+  useEffect(() => {
+    void preloadStamps(doc);
+    for (const id of idsKey ? idsKey.split(",") : []) void loadStampTexture(doc, id);
+  }, [doc, idsKey]);
+
+  const onUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = ""; // allow re-uploading the same file
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const id = layerId();
+      saveStamp(doc, id, String(reader.result ?? ""));
+      void loadStampTexture(doc, id); // decode + cache now so the brush paints immediately
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const select = (id: string) => {
+    setTool(
+      new PaintBrushDef.Engine(
+        doc,
+        { ...resolveToolConfig(PaintBrushDef, color), brushTexture: "stamp", stampId: id },
+        ctx,
+      ),
+    );
+  };
+
+  const remove = (id: string) => {
+    removeStamp(doc, id);
+  };
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between">
+        <h4 className="text-xs text-zinc-400">Stamps</h4>
+        <label className="cursor-pointer text-xs text-zinc-300 hover:text-white">
+          Import PNG
+          <input type="file" accept="image/png" onChange={onUpload} className="hidden" />
+        </label>
+      </div>
+      {ids.length === 0 ? (
+        <p className="text-xs text-zinc-500">No imported stamps yet.</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {ids.map((id) => (
+            <div key={id} className="flex items-center gap-1">
+              <button onClick={() => select(id)} title="Use this stamp">
+                <img
+                  src={getStampDataUrl(doc, id) ?? undefined}
+                  alt="brush tip"
+                  className="h-8 w-8 rounded bg-zinc-900 object-contain"
+                />
+              </button>
+              <button
+                onClick={() => remove(id)}
+                title="Delete stamp"
+                className="text-xs text-red-400 hover:text-red-300"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -176,6 +265,7 @@ function Brushes() {
           </button>
         ))}
       </div>
+      <StampBrushes />
       <Separator></Separator>
       {Array.from(presets.values()).map((preset) => (
         <div key={preset.id} className="flex items-center gap-2 text-xs">

@@ -1,5 +1,6 @@
 import type { Graphics } from "pixi.js";
 import type { Instruction } from "~/engine/schema";
+import type { SprayDot } from "~/engine/brushes/spray";
 
 export interface StrokePoint {
   x: number;
@@ -67,6 +68,28 @@ export function paintPoints(g: Graphics, pts: StrokePoint[], radius: number, col
   }
 
   g.fill({ color, alpha: 1 });
+}
+
+/**
+ * Draw a seeded spray dot cloud. Dots are bucketed into a small number of alpha levels
+ * and each bucket is filled once, so overlaps across buckets darken (accumulation) while
+ * the shape inside a bucket stays clean.
+ */
+export function paintSpray(g: Graphics, dots: SprayDot[], color: string): void {
+  if (dots.length === 0) return;
+  const LEVELS = 12;
+  const buckets: SprayDot[][] = Array.from({ length: LEVELS }, () => []);
+  for (const d of dots) {
+    const lvl = Math.min(LEVELS - 1, Math.max(0, Math.floor(d.a * LEVELS)));
+    buckets[lvl].push(d);
+  }
+  for (let lvl = 0; lvl < LEVELS; lvl++) {
+    const bucket = buckets[lvl];
+    if (bucket.length === 0) continue;
+    g.beginPath();
+    for (const d of bucket) g.circle(d.x, d.y, d.r);
+    g.fill({ color, alpha: (lvl + 0.5) / LEVELS });
+  }
 }
 
 /**

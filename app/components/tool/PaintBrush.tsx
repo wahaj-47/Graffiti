@@ -16,6 +16,8 @@ export const PaintBrush: ToolDefinition<PaintBrushConfig> & { defaultColor: stri
   paint,
   cursor: "ring",
   shader: (config, strokeId) => {
+    // Spray draws a seeded dot cloud; the dots are the grain, so skip the scatter filter.
+    if (config.brushTexture === "spray") return null;
     const params = textureParams(config);
     return params ? makeGrainFilter(params, strokeId) : null;
   },

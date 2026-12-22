@@ -4,7 +4,7 @@ export interface BuiltInBrush {
   radius: number;
   opacity: number;
   smoothing: number;
-  brushTexture?: "round" | "chalk" | "spray";
+  brushTexture?: "round" | "chalk" | "spray" | "stamp";
 }
 
 export const BUILTIN_BRUSHES: BuiltInBrush[] = [

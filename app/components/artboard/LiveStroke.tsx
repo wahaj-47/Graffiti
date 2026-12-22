@@ -4,6 +4,9 @@ import { useEffect, useMemo } from "react";
 import { useYArray, useObserve } from "~/context/YContext";
 import { strokeKey, type Instruction, type StrokeRecord } from "~/engine/schema";
 import { registry } from "~/components/tool";
+import { points } from "~/engine/brush/geometry";
+import { stampPlacements } from "~/engine/brushes/stamp";
+import { getStampTexture } from "~/engine/brushes/stamps";
 
 extend({ Graphics });
 
@@ -25,9 +28,26 @@ export function LiveStroke({ record }: { record: StrokeRecord }) {
 
   if (!definition) return null;
 
+  // Stamp strokes render as image sprites (the Graphics API can't draw images).
+  const config = record.config as { brushTexture?: string; stampId?: string; radius?: number };
+  if (config.brushTexture === "stamp") {
+    const texture = config.stampId ? getStampTexture(config.stampId) : null;
+    if (!texture || !(texture.height > 0)) return null;
+    const radius = config.radius ?? 10;
+    const placements = stampPlacements(points(instructions.toArray()), radius);
+    const scale = (2 * radius) / texture.height;
+    return (
+      <pixiContainer alpha={(record.config.opacity as number) ?? 1}>
+        {placements.map((s, i) => (
+          <pixiSprite key={i} texture={texture} x={s.x} y={s.y} scale={scale} />
+        ))}
+      </pixiContainer>
+    );
+  }
+
   const draw = (g: Graphics) => {
     g.clear();
-    definition.paint(g, instructions.toArray(), record.config as never);
+    definition.paint(g, instructions.toArray(), record.config as never, record.id);
     g.blendMode = record.config.erase === true ? "erase" : "normal";
   };
 

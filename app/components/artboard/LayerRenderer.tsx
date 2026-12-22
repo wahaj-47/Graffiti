@@ -1,10 +1,11 @@
 import { Container, RenderTexture, Sprite } from "pixi.js";
 import { extend, useApplication } from "@pixi/react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useYDoc, useYMap } from "~/context/YContext";
 import { useLayers } from "~/context/LayerContext";
 import { registry } from "~/components/tool";
 import { paintStroke, clearTexture } from "~/engine/brush/painter";
+import { onStampsChanged, preloadStamps } from "~/engine/brushes/stamps";
 import { strokeKey, type Instruction, type LayerMeta, type StrokeRecord } from "~/engine/schema";
 import { LiveStroke } from "./LiveStroke";
 
@@ -34,6 +35,42 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
       rt.destroy(true);
     };
   }, [rt, layerId, textures]);
+
+  // Committed stamp strokes render from a module-level texture cache. Make sure it is
+  // populated even when the Brushes panel (DetailsPanel) is closed, by preloading on mount
+  // and whenever the synced stamp set changes. The onStampsChanged rebuild below repaints
+  // once a texture actually decodes.
+  useEffect(() => {
+    const stamps = doc.getMap<string>("stamps");
+    const schedule = () => {
+      void preloadStamps(doc);
+    };
+    stamps.observeDeep(schedule);
+    schedule();
+    return () => {
+      stamps.unobserveDeep(schedule);
+    };
+  }, [doc]);
+
+  // A persisted stamp stroke can paint before its texture decodes (preload is async), and the
+  // append-only repaint below would then skip it forever. Rebuild the layer when a stamp loads.
+  const [, setStampVersion] = useState(0);
+  useEffect(() => {
+    if (!app) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = onStampsChanged(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        clearTexture(app.renderer, rt);
+        painted.current = [];
+        setStampVersion((v) => v + 1);
+      }, 50);
+    });
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+    };
+  }, [app, rt]);
 
   const strokes = useYMap<StrokeRecord>("strokes", "deep");
   // No memo: the YMap identity is stable, so a memo keyed on it is dead.

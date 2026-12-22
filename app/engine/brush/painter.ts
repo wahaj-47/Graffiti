@@ -1,8 +1,11 @@
 import { Container, Graphics, RenderTexture, Sprite } from "pixi.js";
 import type { Filter } from "pixi.js";
 import type { Instruction, StrokeRecord } from "~/engine/schema";
+import { points } from "~/engine/brush/geometry";
+import { stampPlacements } from "~/engine/brushes/stamp";
+import { getStampTexture } from "~/engine/brushes/stamps";
 
-export type PaintFn = (g: Graphics, instructions: Instruction[], config: any) => void;
+export type PaintFn = (g: Graphics, instructions: Instruction[], config: any, strokeId?: string) => void;
 
 /** Pixi 8.13 render signature: one options object. */
 export type RenderFn = (options: any) => void;
@@ -25,6 +28,42 @@ function getScratch(target: { width: number; height: number }): RenderTexture {
 }
 
 /**
+ * Renders a stamp stroke as image sprites into the scratch RT, then composites it with the
+ * stroke opacity — the sprite counterpart of the vector `paint` path below.
+ */
+function renderStampStroke(
+  renderer: { render: RenderFn },
+  target: { width: number; height: number },
+  record: StrokeRecord,
+  instructions: Instruction[],
+): void {
+  const config = record.config as { opacity?: number; stampId?: string; radius?: number };
+  const texture = config.stampId ? getStampTexture(config.stampId) : null;
+  if (!texture || !(texture.height > 0)) return; // not decoded yet; upload/preload warms the cache
+
+  const radius = config.radius ?? 10;
+  const placements = stampPlacements(points(instructions), radius);
+
+  const container = new Container();
+  const scale = (2 * radius) / texture.height; // rendered diameter = 2·radius
+  for (const s of placements) {
+    const sprite = new Sprite(texture);
+    sprite.position.set(s.x, s.y);
+    sprite.scale.set(scale);
+    container.addChild(sprite);
+  }
+
+  const scratch = getScratch(target);
+  renderer.render({ container, target: scratch, clear: true });
+  compositeSprite.texture = scratch as never;
+  compositeSprite.alpha = config.opacity ?? 1;
+  renderer.render({ container: compositeSprite, target, clear: false });
+  compositeSprite.alpha = 1;
+
+  container.destroy({ children: true }); // sprites only — the cached texture is shared
+}
+
+/**
  * Commits one stroke onto a layer's RenderTexture.
  *
  * Paint strokes are drawn at full alpha into `scratch`, then composited with the
@@ -42,12 +81,16 @@ export function paintStroke(
   paint: PaintFn,
   filter?: Filter | null,
 ): void {
+  if ((record.config as { brushTexture?: string }).brushTexture === "stamp") {
+    renderStampStroke(renderer, target, record, instructions);
+    return;
+  }
   const config = record.config as { erase?: boolean; opacity?: number };
   const scratch = getScratch(target);
 
   scratchGraphics.clear();
   scratchGraphics.filters = filter ? [filter] : null;
-  paint(scratchGraphics, instructions, record.config);
+  paint(scratchGraphics, instructions, record.config, record.id);
   scratchGraphics.blendMode = config.erase ? "erase" : "normal";
 
   const opacity = config.opacity ?? 1;

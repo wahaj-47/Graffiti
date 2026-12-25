@@ -50,9 +50,14 @@ export interface ToolDefinition<T extends ToolConfig> {
    *  pointer-following ring sized to the brush's rendered width. */
   cursor?: string;
   /** Optional per-stroke fragment filter (e.g. brush grain). Returns null when the
-   *  stroke has no texture, so legacy/smooth strokes are unaffected. Callers that
-   *  apply the filter must destroy() it once the stroke stops using it. */
+   *  stroke has no texture, so legacy/smooth strokes are unaffected. `instructions`
+   *  carries the stroke geometry for textures that need it (chalk drag direction).
+   *  Callers that apply the filter must destroy() it once the stroke stops using it. */
   shader?: ShaderHook;
 }
 
-export type ShaderHook = (config: Record<string, unknown>, strokeId: string) => import("pixi.js").Filter | null;
+export type ShaderHook = (
+  config: Record<string, unknown>,
+  strokeId: string,
+  instructions?: Instruction[],
+) => import("pixi.js").Filter | null;

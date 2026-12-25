@@ -4,7 +4,8 @@ import { useEffect, useMemo } from "react";
 import { useYArray, useObserve } from "~/context/YContext";
 import { strokeKey, type Instruction, type StrokeRecord } from "~/engine/schema";
 import { registry } from "~/components/tool";
-import { points } from "~/engine/brush/geometry";
+import { points, strokeDirection } from "~/engine/brush/geometry";
+import { setGrainDirection } from "~/engine/brush/grainFilter";
 import { stampPlacements } from "~/engine/brushes/stamp";
 import { getStampTexture } from "~/engine/brushes/stamps";
 
@@ -21,10 +22,15 @@ export function LiveStroke({ record }: { record: StrokeRecord }) {
   // reallocate it; the effect cleanup destroys it when the stroke unmounts (committed,
   // undone, or removed), so no shader leaks per live stroke.
   const filter = useMemo(
-    () => definition?.shader?.(record.config, record.id) ?? null,
+    () => definition?.shader?.(record.config, record.id, instructions.toArray()) ?? null,
     [definition, record.id, record.config],
   );
   useEffect(() => () => filter?.destroy(), [filter]);
+  // Re-aim the streaks as the stroke grows; the uniform re-uploads each frame, so the
+  // filter itself is never rebuilt per streaming instruction.
+  useEffect(() => {
+    if (filter) setGrainDirection(filter, strokeDirection(points(instructions.toArray())));
+  });
 
   if (!definition) return null;
 

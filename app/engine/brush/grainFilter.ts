@@ -14,6 +14,7 @@ uniform vec4 uInputSize;    // global filter uniform: input texture size (boundi
 uniform float uSeed;
 uniform float uGrain;
 uniform float uScatter;
+uniform vec2 uDir; // unit drag direction from synced geometry; zero => isotropic grain
 
 float hash(vec2 cell) {
   // fp16 (mediump) has an ~11-bit mantissa: at ~1e4 magnitudes fract() quantizes to 0 and the
@@ -31,10 +32,16 @@ void main() {
   // grain keeps a constant cell size (width-independent, per spec). mod() keeps the hash input
   // fp16-safe on very large artboards.
   vec2 px = vTextureCoord * uInputSize.xy; // bounding-box-local pixels
+  // Chalk drag streaks: stretch grain cells 3x along the drag so features elongate into
+  // streaks parallel to it. Degenerate direction (dot, single point) stays isotropic.
+  float dl = length(uDir);
+  bool hasDir = dl > 0.001;
+  vec2 along = hasDir ? uDir / dl : vec2(1.0, 0.0);
+  vec2 lp = vec2(dot(px, along) / (hasDir ? 3.0 : 1.0), dot(px, vec2(-along.y, along.x)));
   // Two grain octaves: fine 2px speckle + coarse ~16px patches, so coverage reads as
   // powdery light/dark regions instead of uniform static.
-  float nFine  = hash(mod(floor(px / 2.0), 4096.0));
-  float nPatch = hash(mod(floor(px / 16.0), 4096.0));
+  float nFine  = hash(mod(floor(lp / 2.0), 4096.0));
+  float nPatch = hash(mod(floor(lp / 16.0), 4096.0));
   // chalk: speckle dropout + patchy alpha grain; spray: scatter dropout (filter unused for spray)
   float speckle = mix(1.0, step(1.0 - uGrain, nFine), step(0.001, uGrain));
   float scatter = mix(1.0, step(1.0 - uScatter, nPatch), step(0.001, uScatter));
@@ -58,10 +65,15 @@ function getGrainProgram(): GlProgram {
 }
 
 /**
- * Grain/scatter filter for one textured stroke. Uniforms are fixed at creation:
- * the seed comes from the synced stroke id so every client renders identical grain.
+ * Grain/scatter filter for one textured stroke. The seed comes from the synced stroke id
+ * and the drag direction from synced geometry, so every client renders identical grain;
+ * the direction can be re-aimed in place afterwards (see setGrainDirection).
  */
-export function makeGrainFilter(params: TextureParams, strokeId: string): Filter {
+export function makeGrainFilter(
+  params: TextureParams,
+  strokeId: string,
+  dir?: readonly [number, number],
+): Filter {
   return new Filter({
     glProgram: getGrainProgram(),
     resources: {
@@ -69,8 +81,18 @@ export function makeGrainFilter(params: TextureParams, strokeId: string): Filter
         uSeed: { value: strokeSeed(strokeId), type: "f32" },
         uGrain: { value: params.grain, type: "f32" },
         uScatter: { value: params.scatter, type: "f32" },
+        uDir: { value: new Float32Array(dir ?? [0, 0]), type: "vec2<f32>" },
       }),
       uTip: Texture.WHITE.source,
     },
   });
+}
+
+/**
+ * Re-aim a grain filter's drag streaks in place — live strokes update the uniform as the
+ * stroke grows. Non-UBO uniform groups re-upload every frame, so no filter rebuild needed.
+ */
+export function setGrainDirection(filter: Filter, dir: readonly [number, number]): void {
+  // grainUniforms is makeGrainFilter's contract; absent => this filter isn't a grain filter.
+  filter.resources?.grainUniforms?.uniforms?.uDir?.set(dir);
 }

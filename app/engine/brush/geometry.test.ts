@@ -1,6 +1,6 @@
 import type { Graphics } from "pixi.js";
 import { describe, expect, it } from "vitest";
-import { paintPixels, paintPoints, points, pressureFor, widthFor } from "./geometry";
+import { paintPixels, paintPoints, points, pressureFor, strokeDirection, widthFor } from "./geometry";
 
 function stubGraphics() {
   const calls: string[] = [];
@@ -47,6 +47,31 @@ describe("points", () => {
         { a: "rect", x: 0, y: 0, w: 4, h: 4 },
       ]),
     ).toEqual([{ x: 1, y: 2, p: 0.5 }]);
+  });
+});
+
+describe("strokeDirection", () => {
+  const pt = (x: number, y: number) => ({ x, y, p: 1 });
+
+  it("returns the drag direction of a straight stroke", () => {
+    expect(strokeDirection([pt(0, 0), pt(10, 0), pt(25, 0)])).toEqual([1, 0]);
+  });
+
+  it("averages jitter instead of following the last segment", () => {
+    // right, up, right → biased right, not the vertical segment
+    const [x, y] = strokeDirection([pt(0, 0), pt(10, 0), pt(10, 10), pt(20, 10)]);
+    expect(x).toBeGreaterThan(y);
+    expect(y).toBeGreaterThan(0);
+  });
+
+  it("cancels a loop back to zero (isotropic fallback)", () => {
+    expect(strokeDirection([pt(0, 0), pt(10, 0), pt(0, 0)])).toEqual([0, 0]);
+  });
+
+  it("is zero for degenerate strokes", () => {
+    expect(strokeDirection([])).toEqual([0, 0]);
+    expect(strokeDirection([pt(5, 5)])).toEqual([0, 0]);
+    expect(strokeDirection([pt(0, 0), pt(0, 0)])).toEqual([0, 0]);
   });
 });
 

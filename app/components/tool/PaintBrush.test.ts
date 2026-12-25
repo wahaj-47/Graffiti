@@ -12,4 +12,8 @@ describe("shader hook dispatch", () => {
     expect(PaintBrushDef.shader!({}, "stroke-1")).toBeNull();
     expect(PaintBrushDef.shader!({ brushTexture: "round" }, "stroke-1")).toBeNull();
   });
+
+  it("accepts stroke instructions (chalk drag direction) without breaking null returns", () => {
+    expect(PaintBrushDef.shader!({ brushTexture: "spray" }, "stroke-1", [])).toBeNull();
+  });
 });

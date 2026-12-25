@@ -34,6 +34,27 @@ export function points(instructions: Instruction[]): StrokePoint[] {
 }
 
 /**
+ * Unit drag direction for grain streaks: the mean of per-segment unit directions, so
+ * jitter averages out and a loop cancels to zero. Deterministic from synced geometry —
+ * every client streaks the same way. `[0, 0]` means "degenerate stroke: render isotropic".
+ */
+export function strokeDirection(pts: StrokePoint[]): [number, number] {
+  let x = 0;
+  let y = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const dx = pts[i].x - pts[i - 1].x;
+    const dy = pts[i].y - pts[i - 1].y;
+    const len = Math.hypot(dx, dy);
+    if (len > 0) {
+      x += dx / len;
+      y += dy / len;
+    }
+  }
+  const n = Math.hypot(x, y);
+  return n > 1e-9 ? [x / n, y / n] : [0, 0];
+}
+
+/**
  * Pressure-varying ribbon: one tapered quad per segment plus a round cap at every
  * point, all filled in a single `fill()` so the stroke composites as one shape.
  */

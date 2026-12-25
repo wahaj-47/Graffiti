@@ -1,5 +1,6 @@
 import { EyeIcon, EyeOffIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { MAX_LAYERS, useLayers } from "~/context/LayerContext";
+import { LAYER_BLEND_MODES, type LayerBlendMode } from "~/engine/schema";
 
 export function LayerPanel() {
   const { layerOrder, layers, activeLayerId, setActiveLayerId, addLayer, removeLayer, reorderLayer, setLayerProps } =
@@ -51,6 +52,19 @@ export function LayerPanel() {
               value={layer.name}
               onChange={(e) => setLayerProps(id, { name: e.target.value })}
             />
+
+            <select
+              className="shrink-0 max-w-20 bg-zinc-800 text-xs rounded px-0.5 outline-none hover:bg-zinc-700"
+              value={layer.blendMode ?? "normal"}
+              title="Blend mode"
+              onChange={(e) => setLayerProps(id, { blendMode: e.target.value as LayerBlendMode })}
+            >
+              {LAYER_BLEND_MODES.map((mode) => (
+                <option key={mode} value={mode} className="bg-zinc-800">
+                  {mode}
+                </option>
+              ))}
+            </select>
 
             <input
               type="range"

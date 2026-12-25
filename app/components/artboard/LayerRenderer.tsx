@@ -101,7 +101,7 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
       const instructions = doc.getArray<Instruction>(strokeKey(record.id)).toArray();
       // paintStroke detaches the filter once the scratch render is done, so it is ours
       // to destroy here — otherwise one shader leaks per rasterized stroke.
-      const filter = definition.shader?.(record.config, record.id) ?? null;
+      const filter = definition.shader?.(record.config, record.id, instructions) ?? null;
       paintStroke(app.renderer, rt, record, instructions, definition.paint, filter);
       filter?.destroy();
       painted.current.push(record.id);
@@ -111,7 +111,7 @@ export function LayerRenderer({ layerId }: { layerId: string }) {
   const live = Array.from(strokes.values()).filter((record) => record && record.layerId === layerId && !record.done);
 
   return (
-    <pixiContainer alpha={layer?.opacity ?? 1} visible={layer?.visible ?? true}>
+    <pixiContainer alpha={layer?.opacity ?? 1} visible={layer?.visible ?? true} blendMode={layer?.blendMode ?? "normal"}>
       <pixiSprite texture={rt} />
       {live.map((record) => (
         <LiveStroke key={record.id} record={record} />

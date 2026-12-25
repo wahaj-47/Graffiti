@@ -13,11 +13,33 @@ export interface PieceMeta {
   schemaVersion: number;
 }
 
+/** Painterly subset of Pixi's built-in BLEND_MODES (all plain strings, no shader work);
+ * extending this array is the only change needed to expose more. */
+export const LAYER_BLEND_MODES = [
+  "normal",
+  "multiply",
+  "screen",
+  "overlay",
+  "add",
+  "darken",
+  "lighten",
+  "color-dodge",
+  "color-burn",
+  "hard-light",
+  "soft-light",
+  "difference",
+  "exclusion",
+] as const;
+
+export type LayerBlendMode = (typeof LAYER_BLEND_MODES)[number];
+
 export interface LayerMeta {
   id: string;
   name: string;
   visible: boolean;
   opacity: number;
+  /** Optional so pre-blend docs stay valid (read falls back to "normal"). */
+  blendMode?: LayerBlendMode;
 }
 
 export interface StrokeRecord {

@@ -19,6 +19,8 @@ Run this before and after any Yjs/protocol, rendering, or persistence change.
 - [ ] **Undo is local**: ctrl+z in tab B does NOT undo tab A's stroke (trackedOrigins = own clientID).
 - [ ] **Layers**: add layer, draw on it, toggle visibility/opacity, reorder, delete —
       deletes remove that layer's strokes from both tabs.
+- [ ] **Layer blend mode**: set a layer to `multiply`/`screen` in tab A → it composites live in
+      tab B (and during drawing); reload keeps the mode; a pre-blend doc still loads as `normal`.
 - [ ] **Shapes**: line/rect/ellipse previews update in place, commit on release, appear remotely.
 - [ ] **Eyedropper**: samples the composited pixel color from a layer texture.
 - [ ] **Presence**: cursors track in tab B with name/color; "N online" count in TopBar.
@@ -58,9 +60,11 @@ Run this before and after any Yjs/protocol, rendering, or persistence change.
 ## Shader brush texture checklist
 
 - [ ] **Textured presets**: Chalk and Spray render visibly textured strokes (grain/speckle);
-      Round/Marker/Flat/Ink strokes look unchanged (smooth ribbon).
+      chalk grain streaks along the drag direction (including while the stroke is still
+      being drawn); Round/Marker/Flat/Ink strokes look unchanged (smooth ribbon).
 - [ ] **Two-tab grain**: two tabs on the same piece draw the same stroke → identical grain
-      (seed derives from the synced stroke id), not just similar noise.
+      (seed derives from the synced stroke id, streak direction from synced geometry),
+      not just similar noise.
 - [ ] **Canvas resize**: resize the canvas while textured strokes exist → all textured strokes
       re-raster correctly at the new size (no smearing, clipping, or lost grain).
 - [ ] **Undo of removal**: undo a stroke removal with textured strokes present → the layer

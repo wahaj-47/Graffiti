@@ -1,5 +1,6 @@
 import { StrokeTool, type StrokeToolConfig } from "./StrokeTool";
 import { GProperty } from "../decorators/GProperty";
+import { recordColor } from "../brushes/colorHistory";
 
 export interface BrushConfig extends StrokeToolConfig {
   color: string;
@@ -48,5 +49,12 @@ export abstract class Brush<T extends BrushConfig> extends RadiusTool<T> {
   set color(value: T["color"]) {
     this.config.color = value;
     this.broadcast();
+  }
+
+  // Remember the color of every committed stroke (not of picker changes) so the
+  // DetailsPanel swatch row only fills with colors the user actually painted with.
+  protected endTransaction(): void {
+    super.endTransaction();
+    recordColor(this.config.color);
   }
 }

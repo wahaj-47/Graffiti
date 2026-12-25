@@ -12,6 +12,7 @@ import {
   saveStamp,
 } from "~/engine/brushes/stamps";
 import { layerId, type Preset } from "~/engine/schema";
+import { recentColors, subscribeColors } from "~/engine/brushes/colorHistory";
 import type { ToolRunContext } from "~/types";
 import type { Doc } from "yjs";
 import { getGProps, type GPropertySpecifiers } from "~/engine/decorators/GProperty";
@@ -83,8 +84,32 @@ export function DetailsPanel() {
       {properties.map((property, index) => (
         <Property key={index} {...property} />
       ))}
+      <ColorSwatches></ColorSwatches>
       <Separator></Separator>
       <Brushes></Brushes>
+    </div>
+  );
+}
+
+/** Local per-browser history of committed stroke colors; clicking one sets the tool color. */
+function ColorSwatches() {
+  const { setColor } = useTool();
+  // Snapshot is the joined list: a stable string avoids infinite re-render loops.
+  const joined = useSyncExternalStore(subscribeColors, () => recentColors().join(","));
+  if (!joined) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <span className="mr-1 text-xs text-zinc-400">Recent</span>
+      {joined.split(",").map((color) => (
+        <button
+          key={color}
+          title={color}
+          onClick={() => setColor(color)}
+          className="h-4 w-4 rounded-sm border border-zinc-700 hover:border-zinc-400"
+          style={{ backgroundColor: color }}
+        />
+      ))}
     </div>
   );
 }

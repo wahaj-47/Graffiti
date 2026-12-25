@@ -6,7 +6,7 @@ import type { ToolDefinition } from "~/types";
 export const Ellipse: ToolDefinition<EllipseConfig> = {
   id: "ellipse-tool",
   name: "Ellipse",
-  defaultConfig: { color: "#ffffff", radius: 4, opacity: 1 },
+  defaultConfig: { color: "#000000", radius: 4, opacity: 1 },
   shortcut: "o",
   Icon: CircleIcon,
   Engine,

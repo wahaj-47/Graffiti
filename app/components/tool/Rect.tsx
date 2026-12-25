@@ -6,7 +6,7 @@ import type { ToolDefinition } from "~/types";
 export const Rect: ToolDefinition<RectConfig> = {
   id: "rect-tool",
   name: "Rectangle",
-  defaultConfig: { color: "#ffffff", radius: 4, opacity: 1 },
+  defaultConfig: { color: "#000000", radius: 4, opacity: 1 },
   shortcut: "u",
   Icon: SquareIcon,
   Engine,

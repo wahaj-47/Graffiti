@@ -6,7 +6,7 @@ import type { ToolDefinition } from "~/types";
 export const Line: ToolDefinition<LineConfig> = {
   id: "line-tool",
   name: "Line",
-  defaultConfig: { color: "#ffffff", radius: 4, opacity: 1 },
+  defaultConfig: { color: "#000000", radius: 4, opacity: 1 },
   shortcut: "l",
   Icon: MinusIcon,
   Engine,

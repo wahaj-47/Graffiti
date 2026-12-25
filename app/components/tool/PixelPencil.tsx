@@ -6,7 +6,7 @@ import type { ToolDefinition } from "~/types";
 export const PixelPencil: ToolDefinition<PixelPencilConfig> = {
   id: "pixel-pencil",
   name: "Pixel Pencil",
-  defaultConfig: { color: "#ffffff", radius: 4, opacity: 1, smoothing: 0 },
+  defaultConfig: { color: "#000000", radius: 4, opacity: 1, smoothing: 0 },
   shortcut: "n",
   Icon: Grid3x3Icon,
   Engine,
